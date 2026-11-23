@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
@@ -14,6 +14,7 @@ import { detectPRs, computeVolume, useStore } from '@/store/StoreContext';
 import { ActiveSession, PRRecord, Routine, Session, SetLog, SetType } from '@/types';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { formatClock, uid } from '@/utils/format';
+import { afterTouch, confirm, notify } from '@/utils/dialog';
 
 const SET_TYPES: SetType[] = ['W', '1', '2', '3', 'D', 'F'];
 const MAX_WEIGHT = 400;
@@ -37,6 +38,7 @@ export default function SessionScreen() {
   const [pickerFor, setPickerFor] = useState<string | 'add' | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [celebration, setCelebration] = useState<PRRecord[]>([]);
+  const finishingRef = useRef(false);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -63,6 +65,9 @@ export default function SessionScreen() {
   );
 
   if (!active) {
+    if (finishingRef.current) {
+      return <View style={styles.root} />;
+    }
     return (
       <View style={[styles.root, { paddingTop: insets.top + space.xl, paddingHorizontal: space.page }]}>
         <AppText variant="headlineMd">Tidak ada sesi aktif</AppText>
@@ -81,7 +86,7 @@ export default function SessionScreen() {
     if (!set.done) {
       if (!set.weight || !set.reps) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        Alert.alert('Data belum lengkap', 'Isi beban dan repetisi sebelum menandai set selesai.');
+        notify('Data belum lengkap', 'Isi beban dan repetisi sebelum menandai set selesai.');
         return;
       }
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -140,19 +145,37 @@ export default function SessionScreen() {
   };
 
   const attemptFinish = () => {
-    const hasData = doneSets > 0;
-    if (!hasData) {
-      Alert.alert('Belum ada set selesai', 'Selesaikan minimal satu set sebelum mengakhiri sesi.');
+    if (finishingRef.current) return;
+    // Tutup keyboard dulu: di web, tap pertama hanya blur input sehingga tap pada
+    // "Selesai Latihan" terbuang (tombol terasa tidak berfungsi).
+    Keyboard.dismiss();
+    if (doneSets === 0) {
+      // Tidak ada set selesai: tawarkan keluar tanpa menyimpan (dulu hanya Alert
+      // yang no-op di web sehingga tombol terasa mati).
+      confirm('Belum ada set selesai', 'Belum ada set yang ditandai selesai. Keluar tanpa menyimpan sesi ini?', {
+        confirmLabel: 'Keluar tanpa simpan',
+        cancelLabel: 'Lanjut latihan',
+        destructive: true,
+        onConfirm: () => {
+          finishingRef.current = true;
+          dispatch({ type: 'CANCEL_SESSION' });
+          afterTouch(() => router.back());
+        },
+      });
       return;
     }
     if (active.mutated) {
-      setFinishOpen(true);
+      // Buka Sheet di frame berikutnya: membuka Modal di tengah touch sequence
+      // membuat react-native-web kehilangan touch aktif.
+      setTimeout(() => setFinishOpen(true), 0);
       return;
     }
     finalize(null);
   };
 
   const finalize = (syncToRoutine: boolean | null) => {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
     const session = buildSessionPayload();
     let routineToSync: Routine | null = null;
 
@@ -173,26 +196,36 @@ export default function SessionScreen() {
       };
     }
 
-    setFinishOpen(false);
-    dispatch({ type: 'FINISH_SESSION', payload: { session, routineToSync } });
+    // Tunda tutup Sheet + commit ke store + navigasi sampai touch sequence selesai,
+    // kalau tidak react-native-web melempar "Cannot find single active touch" saat
+    // Modal/screen unmount di tengah tap.
+    setTimeout(() => {
+      setFinishOpen(false);
+      dispatch({ type: 'FINISH_SESSION', payload: { session, routineToSync } });
 
-    if (session.prs.length) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setCelebration(session.prs);
-      setTimeout(() => {
-        setCelebration([]);
+      if (session.prs.length) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setCelebration(session.prs);
+        setTimeout(() => {
+          setCelebration([]);
+          router.replace('/(trainee)/home');
+        }, 2200);
+      } else {
         router.replace('/(trainee)/home');
-      }, 2200);
-    } else {
-      router.replace('/(trainee)/home');
-    }
+      }
+    }, 0);
   };
 
   const confirmCancel = () => {
-    Alert.alert('Batalkan sesi?', 'Semua data sesi ini akan hilang.', [
-      { text: 'Lanjut latihan', style: 'cancel' },
-      { text: 'Batalkan', style: 'destructive', onPress: () => { dispatch({ type: 'CANCEL_SESSION' }); router.back(); } },
-    ]);
+    confirm('Batalkan sesi?', 'Semua data sesi ini akan hilang.', {
+      confirmLabel: 'Batalkan',
+      cancelLabel: 'Lanjut latihan',
+      destructive: true,
+      onConfirm: () => {
+        dispatch({ type: 'CANCEL_SESSION' });
+        afterTouch(() => router.back());
+      },
+    });
   };
 
   return (
@@ -217,7 +250,11 @@ export default function SessionScreen() {
               </AppText>
             </View>
           </View>
-          <Button label="Selesai" onPress={attemptFinish} size="md" />
+          <Button
+            label="Selesai"
+            onPress={attemptFinish}
+            size="md"
+          />
         </View>
 
         {active.restTimerEndsAt && restRemaining > 0 ? (
@@ -241,6 +278,8 @@ export default function SessionScreen() {
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: space.page, paddingBottom: insets.bottom + 120, gap: space.md, paddingTop: space.md }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         <View style={styles.gridHead}>
           <AppText variant="labelSm" color={colors.onSurfaceMuted} style={styles.colSet}>
@@ -373,8 +412,17 @@ export default function SessionScreen() {
           <AppText variant="monoBold" size={16}>
             {doneSets}/{totalSets}
           </AppText>
+          {doneSets === 0 ? (
+            <AppText variant="labelSm" size={10} color={colors.onSurfaceMuted}>
+              Isi kg &amp; rep, lalu tap ✓
+            </AppText>
+          ) : null}
         </View>
-        <Button label="Selesai Latihan" onPress={attemptFinish} size="lg" />
+        <Button
+          label="Selesai Latihan"
+          onPress={attemptFinish}
+          size="lg"
+        />
       </View>
 
       <ExercisePicker

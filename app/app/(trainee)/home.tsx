@@ -17,7 +17,7 @@ export default function TraineeHome() {
   const { state, dispatch } = useStore();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const account = state.account!;
+  const account = state.account;
 
   const summary = useMemo(() => weeklySummary(state.sessions), [state.sessions]);
   const prs = useMemo(() => personalRecords(state.sessions).slice(0, 3), [state.sessions]);
@@ -29,6 +29,8 @@ export default function TraineeHome() {
     if (todayRoutine) router.push(`/routine/${todayRoutine.id}`);
     else router.push('/(trainee)/routines');
   };
+
+  if (!account) return null;
 
   return (
     <View style={styles.root}>

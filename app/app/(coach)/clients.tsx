@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View, Alert } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { ClientActivity } from '@/types';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { uid } from '@/utils/format';
 import { ACTIVITY_META } from '@/utils/activity';
+import { notify } from '@/utils/dialog';
 
 const FILTERS: { key: ClientActivity | 'all'; label: string }[] = [
   { key: 'all', label: 'Semua' },
@@ -80,7 +81,7 @@ export default function ClientsScreen() {
     });
     setNewName('');
     setInviteOpen(false);
-    Alert.alert('Undangan dibuat', 'Bagikan kode undangan ke klien untuk menghubungkan akun.');
+    notify('Undangan dibuat', 'Bagikan kode undangan ke klien untuk menghubungkan akun.');
   };
 
   return (

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View, Pressable, Alert } from 'react-native';
+import { ScrollView, StyleSheet, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { useStore, buildSessionFromRoutine } from '@/store/StoreContext';
 import { Routine, RoutineExercise } from '@/types';
 import { colors, radius, space } from '@/theme/tokens';
 import { uid } from '@/utils/format';
+import { afterTouch, confirm } from '@/utils/dialog';
 
 export default function RoutineDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,17 +49,14 @@ export default function RoutineDetailScreen() {
 
   const removeRoutine = () => {
     if (!existing) return;
-    Alert.alert('Hapus routine?', `"${existing.name}" akan dihapus permanen.`, [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: () => {
-          dispatch({ type: 'DELETE_ROUTINE', payload: existing.id });
-          router.back();
-        },
+    confirm('Hapus routine?', `"${existing.name}" akan dihapus permanen.`, {
+      confirmLabel: 'Hapus',
+      destructive: true,
+      onConfirm: () => {
+        dispatch({ type: 'DELETE_ROUTINE', payload: existing.id });
+        afterTouch(() => router.back());
       },
-    ]);
+    });
   };
 
   const startSession = () => {

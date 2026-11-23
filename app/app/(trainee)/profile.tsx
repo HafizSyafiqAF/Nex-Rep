@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, View, Pressable, Alert } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,26 +15,28 @@ import { useStore } from '@/store/StoreContext';
 import { totalStats } from '@/store/selectors';
 import { colors, radius, space } from '@/theme/tokens';
 import { formatVolume } from '@/utils/format';
+import { notify } from '@/utils/dialog';
 
 export default function TraineeProfile() {
   const { state, dispatch, logout } = useStore();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const account = state.account!;
+  const account = state.account;
   const stats = totalStats(state.sessions);
 
-  const [weight, setWeight] = useState(String(account.weightKg));
-  const [height, setHeight] = useState(String(account.heightCm));
+  const [weight, setWeight] = useState(String(account?.weightKg ?? ''));
+  const [height, setHeight] = useState(String(account?.heightCm ?? ''));
   const [paywall, setPaywall] = useState(false);
   const [coachSheet, setCoachSheet] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
 
   const saveBiometrics = () => {
+    if (!account) return;
     dispatch({
       type: 'UPDATE_ACCOUNT',
       payload: { weightKg: Number(weight) || account.weightKg, heightCm: Number(height) || account.heightCm },
     });
-    Alert.alert('Tersimpan', 'Data biometrik diperbarui.');
+    notify('Tersimpan', 'Data biometrik diperbarui.');
   };
 
   const linkCoach = () => {
@@ -46,6 +48,8 @@ export default function TraineeProfile() {
     setCoachSheet(false);
     setInviteCode('');
   };
+
+  if (!account) return null;
 
   const isCoachViewing = account.role === 'coach';
 

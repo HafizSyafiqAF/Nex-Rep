@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View, Alert } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,14 +12,18 @@ import { PaywallSheet } from '@/components/PaywallSheet';
 import { useStore } from '@/store/StoreContext';
 import { clientQuota } from '@/store/selectors';
 import { colors, radius, space } from '@/theme/tokens';
+import { notify } from '@/utils/dialog';
 
 export default function CoachProfile() {
   const { state, dispatch, logout } = useStore();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const account = state.account!;
+  const account = state.account;
   const quota = clientQuota(state);
   const [paywall, setPaywall] = useState(false);
+
+  if (!account) return null;
+
   const isPro = account.tier === 'pro';
 
   return (
@@ -137,7 +141,7 @@ export default function CoachProfile() {
                     return;
                   }
                   dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoWatermark: true } });
-                  Alert.alert('Logo terpasang', 'Watermark akan muncul di ekspor PDF.');
+                  notify('Logo terpasang', 'Watermark akan muncul di ekspor PDF.');
                 }}
                 style={{ marginTop: space.xs }}
               />

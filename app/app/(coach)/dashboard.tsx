@@ -16,8 +16,10 @@ export default function CoachDashboard() {
   const { state } = useStore();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const account = state.account!;
+  const account = state.account;
   const metrics = useMemo(() => coachMetrics(state), [state]);
+
+  if (!account) return null;
 
   return (
     <View style={styles.root}>

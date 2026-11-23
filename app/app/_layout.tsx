@@ -16,6 +16,7 @@ import {
   JetBrainsMono_700Bold,
 } from '@expo-google-fonts/jetbrains-mono';
 import { StoreProvider, useStore } from '@/store/StoreContext';
+import { DialogHost } from '@/utils/dialog';
 import { colors } from '@/theme/tokens';
 
 function RootNavigator() {
@@ -50,6 +51,18 @@ function RootNavigator() {
   }, [state.account, state.viewAsTrainee, state.hydrated, segments, router]);
 
   if (!state.hydrated) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bgBase, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  // Setelah logout, route masih di screen lama satu commit sebelum useEffect
+  // redirect ke /login. Kalau Stack tetap dirender, screen lama (home/profile)
+  // sempat baca `account.name` saat account null -> crash
+  // "null is not an object (evaluating 'account.name')".
+  if (!state.account && segments[0] !== 'login') {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bgBase, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.primary} />
@@ -101,6 +114,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <StoreProvider>
         <RootNavigator />
+        <DialogHost />
       </StoreProvider>
     </SafeAreaProvider>
   );
