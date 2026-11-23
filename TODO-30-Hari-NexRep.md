@@ -86,18 +86,23 @@ Project belum jadi git repo. 30 hari kerja tanpa version control = satu salah ed
 Tujuan: pastikan app benar-benar jalan di HP, bukan cuma di browser.
 
 - [x] `cd app && npx expo start` (dijalankan `--lan`, Metro di port 8082 karena 8081 dipakai proses lama)
-- [~] Scan QR pakai Expo Go (Android) / Kamera (iOS) — belum; butuh HP fisik
-- [ ] Telusuri: login → home → workout → sesi → finish → profile
+- [x] Scan QR pakai Expo Go (Android) — tersambung ke `192.168.110.121:8082`
+- [~] Telusuri: login → home → workout → sesi → finish → profile — 2 bug ketemu, sudah diperbaiki (lihat Temuan)
 - [ ] Cek spesifik: font Inter/JetBrains Mono termuat, safe area tidak ketutup notch, keyboard tidak menutup input, haptic bergetar, tab bar di posisi benar
-- [~] Catat semua yang rusak di tabel **Temuan** — 3 temuan environment tercatat, bug UI belum ada (belum diuji di HP)
+- [x] Catat semua yang rusak di tabel **Temuan** — 3 temuan environment + 2 bug UI (keduanya sudah fix)
 - [ ] Selesai kalau: alur utama jalan di HP tanpa crash, daftar bug native tercatat
-- [ ] Commit
+- [x] Commit — `2d6efad fix: logout crash + lost touch on session finish`
 
 **Hasil server-side (2026-11-23) — terverifikasi:**
 - Metro up di `http://192.168.110.121:8082`, manifest Expo valid (`sdkVersion 58.0.0`, name `NexRep`, `debuggerHost 192.168.110.121:8082`).
 - Bundle Android compile sukses: `HTTP 200`, 6.7 MB, 1442 modul, ~18s cold. Log Metro: `Android Bundled 12159ms node_modules\expo-router\entry.js`.
 - `npm run typecheck` bersih (0 error).
-- Sisa kerja Hari 1 = sentuh HP: scan QR, telusuri alur, catat bug native.
+
+**Hasil uji di HP (2026-11-23) — 2 bug ketemu + fix:**
+- Logout crash: `Uncaught Error: null is not an object (evaluating 'account.name')` di `app/(trainee)/home.tsx:52`. Sebab: `state.account` jadi `null` satu commit sebelum `useEffect` redirect ke `/login`, tapi `Stack` masih render screen lama. Fix: guard di `_layout.tsx` (spinner kalau `!account` dan belum di `/login`) + `if (!account) return null` di home, trainee/coach profile, coach dashboard, dan optional chaining di clients/client detail.
+- Finish workout error: `Cannot find single active touch` saat tap `Selesai Latihan`. Sebab: `Alert.alert` no-op di web, `window.confirm` blokir main thread di tengah touch sequence, `Modal` unmount di tengah tap, dan `setFinishOpen(false)` jalan sebelum dispatch/navigasi. Fix: `app/src/utils/dialog.tsx` (dialog in-app berbasis state + overlay, plus `afterTouch()`), `DialogHost` di root layout, semua `Alert.alert`/`window.confirm` diganti, `attemptFinish` dismiss keyboard dulu, dan `finalize()` tunda tutup Sheet + dispatch + navigasi ke `setTimeout(…, 0)`.
+- Tombol `Selesai` (header) dan `Selesai Latihan` (bottom bar) panggil handler sama (`attemptFinish`) — bukan dua alur beda.
+- Sisa kerja Hari 1 = cek font, safe area, keyboard, haptic, tab bar di HP.
 
 ### Hari 2 — Setup Jest + test selectors pertama
 Test yang ditulis 3 minggu setelah kode = test yang mengunci bug lama. Mulai sekarang.
@@ -383,6 +388,8 @@ Catat bug/ide yang ketemu saat kerja, jangan langsung dikerjakan.
 | 2026-11-23 | Node.js v20.20.2 di mesin ini di bawah minimum SDK 58 (butuh >=22.13.0). Metro tetap jalan, tapi upgrade Node dianjurkan sebelum build dev client | Windows | Tinggi |
 | 2026-11-23 | Port 8081 dipakai proses Expo lama (`start --web`) — Metro NexRep naik ke 8082. Matikan proses lama atau pakai `--port` eksplisit supaya QR tidak salah port | Windows | Sedang |
 | 2026-11-23 | Belum ada `.gitignore` di root repo (hanya `app/.gitignore`) — `.env` root belum terlindungi | Repo | Sedang |
+| 2026-11-23 | Logout crash `null is not an object (evaluating 'account.name')` — screen lama render 1 commit sebelum redirect ke `/login`. **Fixed** di `2d6efad` | Android (Expo Go) | Tinggi |
+| 2026-11-23 | Finish workout gagal `Cannot find single active touch` — Alert/window.confirm + Modal unmount di tengah touch sequence. **Fixed** di `2d6efad` | Android (Expo Go) | Tinggi |
 
 ---
 
