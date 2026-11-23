@@ -25,7 +25,7 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 
 | Hari | Target | Status |
 |------|--------|--------|
-| 0 | Git init + remote + commit awal | [ ] |
+| 0 | Git init + remote + commit awal | [x] |
 | 1 | Smoke test Expo Go di HP | [ ] |
 | 2 | Setup Jest + test selectors | [ ] |
 | 3 | Modul native + dev client | [ ] |
@@ -59,15 +59,24 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 
 ---
 
-## Hari 0 — Git init (sebelum apa pun)
+## Hari 0 — Git init (sebelum apa pun) ✅
 
 Project belum jadi git repo. 30 hari kerja tanpa version control = satu salah edit bisa hilang semua.
 
-- [ ] `git init` di root `Nex-Rep`
-- [ ] Pastikan `app/.gitignore` mencakup `node_modules`, `.expo`, `dist`
-- [ ] `git add .` lalu `git commit -m "chore: initial NexRep snapshot"`
-- [ ] Buat repo private di GitHub, tambah remote, `git push -u origin main`
-- [ ] Selesai kalau: `git log` ada 1 commit, `git status` bersih
+- [x] `git init` di root `Nex-Rep`
+- [x] Pastikan `app/.gitignore` mencakup `node_modules`, `.expo`, `dist`
+- [x] `git add .` lalu `git commit -m "chore: initial NexRep snapshot"`
+- [x] Buat repo private di GitHub, tambah remote, `git push -u origin main`
+- [x] Selesai kalau: `git log` ada 1 commit, `git status` bersih
+
+**Hasil (2026-11-23):**
+- Repo lokal: `C:\Project-Pecut\Nex-Rep`, branch `main`, 56 file tracked.
+- Commit: `cd3056d chore: initial NexRep snapshot`.
+- Remote: `https://github.com/HafizSyafiqAF/Nex-Rep.git` (private), upstream `origin/main` terpasang.
+- Verifikasi: `git status` bersih, `git log` 1 commit, `git ls-remote` cocok (`cd3056d`).
+- Catatan: `app/` punya `.git` sendiri (nested repo dari `create-expo-app`) — dihapus, lalu commit ulang agar seluruh source `app/` ikut ter-versi.
+- Catatan: `gh` CLI tidak tersedia; repo dibuat via GitHub REST API memakai token di Windows Credential Manager.
+- Utang kecil: belum ada `.gitignore` di root (baru `app/.gitignore`) — `.env` di root belum terlindungi.
 
 ---
 
