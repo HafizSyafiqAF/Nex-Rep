@@ -1,0 +1,222 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, View, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Badge } from '@/components/Chip';
+import { Avatar, ProgressBar, SectionHeader } from '@/components/Primitives';
+import { PaywallSheet } from '@/components/PaywallSheet';
+import { useStore } from '@/store/StoreContext';
+import { clientQuota } from '@/store/selectors';
+import { colors, radius, space } from '@/theme/tokens';
+
+export default function CoachProfile() {
+  const { state, dispatch, logout } = useStore();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const account = state.account!;
+  const quota = clientQuota(state);
+  const [paywall, setPaywall] = useState(false);
+  const isPro = account.tier === 'pro';
+
+  return (
+    <View style={styles.root}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + space.lg,
+          paddingBottom: space.section + space.navHeight,
+          paddingHorizontal: space.page,
+          gap: space.lg,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.identity}>
+          <Avatar initials={account.initials} size={68} color={colors.coachAccent} textColor={colors.onPrimary} />
+          <View style={{ gap: 3, flex: 1 }}>
+            <AppText variant="headlineMd" size={20}>
+              {account.name}
+            </AppText>
+            <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+              @{account.username} · ID {account.id.slice(-6).toUpperCase()}
+            </AppText>
+            <Badge
+              label={isPro ? 'PRO COACH' : 'BASIC COACH'}
+              color={isPro ? colors.premium : colors.coachAccent}
+            />
+          </View>
+        </View>
+
+        <Card style={{ gap: space.sm }}>
+          <AppText variant="semiBold" size={14} color={colors.coachAccent}>
+            {account.title}
+          </AppText>
+          <AppText variant="bodyMd" color={colors.onSurfaceMuted}>
+            {account.bio}
+          </AppText>
+          <View style={styles.chips}>
+            {account.specialties.map((s) => (
+              <Badge key={s} label={s} color={colors.coachAccent} bg={colors.coachContainer} />
+            ))}
+          </View>
+        </Card>
+
+        <Card style={{ gap: space.md }}>
+          <View style={styles.between}>
+            <AppText variant="semiBold" size={14}>
+              Kode Undangan
+            </AppText>
+            <Badge label="BAGIKAN" color={colors.success} />
+          </View>
+          <View style={styles.codeRow}>
+            <AppText variant="monoBold" size={20} color={colors.coachAccent}>
+              {account.coachCode}
+            </AppText>
+            <Ionicons name="copy-outline" size={18} color={colors.onSurfaceMuted} />
+          </View>
+          <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+            Klien memasukkan kode ini di menu My Coach untuk terhubung.
+          </AppText>
+        </Card>
+
+        <View>
+          <SectionHeader title="Kuota Klien" />
+          <Card style={{ gap: space.md }}>
+            <View style={styles.between}>
+              <AppText variant="labelLg">Klien aktif</AppText>
+              <AppText variant="monoBold" size={16} color={quota.reached ? colors.warning : colors.coachAccent}>
+                {quota.used}/{quota.limit === Infinity ? '∞' : quota.limit}
+              </AppText>
+            </View>
+            <ProgressBar
+              value={quota.limit === Infinity ? 100 : (quota.used / quota.limit) * 100}
+              color={quota.reached ? colors.warning : colors.coachAccent}
+            />
+            {quota.reached && !isPro ? (
+              <Button label="Upgrade Pro Coach" variant="premium" icon="sparkles" onPress={() => setPaywall(true)} full />
+            ) : null}
+          </Card>
+        </View>
+
+        <View>
+          <SectionHeader title="Branding" />
+          <Card style={{ gap: space.md }}>
+            <View style={styles.switchRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="labelLg">Logo Watermark PDF</AppText>
+                <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                  Logo kustom di laporan klien {isPro ? '' : '(Pro only)'}
+                </AppText>
+              </View>
+              <Switch
+                value={account.logoWatermark}
+                onValueChange={(v) => {
+                  if (!isPro) {
+                    setPaywall(true);
+                    return;
+                  }
+                  dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoWatermark: v } });
+                }}
+                trackColor={{ true: colors.premium, false: colors.surface2 }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            <View style={styles.uploadBox}>
+              <Ionicons name="image-outline" size={22} color={colors.onSurfaceMuted} />
+              <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                {account.logoWatermark ? 'logo-nexrep.png terpasang' : 'Belum ada logo diunggah'}
+              </AppText>
+              <Button
+                label={account.logoWatermark ? 'Ganti logo' : 'Upload logo'}
+                variant="secondary"
+                onPress={() => {
+                  if (!isPro) {
+                    setPaywall(true);
+                    return;
+                  }
+                  dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoWatermark: true } });
+                  Alert.alert('Logo terpasang', 'Watermark akan muncul di ekspor PDF.');
+                }}
+                style={{ marginTop: space.xs }}
+              />
+            </View>
+          </Card>
+        </View>
+
+        <Pressable
+          onPress={() => {
+            dispatch({ type: 'SET_VIEW_AS_TRAINEE', payload: true });
+            router.replace('/home');
+          }}
+        >
+          <Card style={styles.switchModeCard}>
+            <View style={styles.switchModeIcon}>
+              <Ionicons name="swap-horizontal" size={20} color={colors.coachAccent} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="semiBold" size={14}>
+                Switch to Trainee Mode
+              </AppText>
+              <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                Latihan & catat sesi dengan akun yang sama
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
+          </Card>
+        </Pressable>
+
+        <Button label="Keluar" variant="ghost" icon="log-out-outline" onPress={logout} full />
+      </ScrollView>
+
+      <PaywallSheet
+        visible={paywall}
+        onClose={() => setPaywall(false)}
+        role="coach"
+        onUpgrade={() => {
+          dispatch({ type: 'SET_TIER', payload: 'pro' });
+          setPaywall(false);
+        }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bgBase },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
+  codeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface2,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.coachAccent + '44',
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  uploadBox: {
+    backgroundColor: colors.surface2,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.outline,
+    padding: space.lg,
+    alignItems: 'center',
+    gap: space.xs,
+  },
+  switchModeCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
+  switchModeIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    backgroundColor: colors.coachContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

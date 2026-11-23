@@ -1,0 +1,107 @@
+import React, { useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { View, ActivityIndicator } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  useFonts,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import {
+  JetBrainsMono_500Medium,
+  JetBrainsMono_600SemiBold,
+  JetBrainsMono_700Bold,
+} from '@expo-google-fonts/jetbrains-mono';
+import { StoreProvider, useStore } from '@/store/StoreContext';
+import { colors } from '@/theme/tokens';
+
+function RootNavigator() {
+  const { state } = useStore();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!state.hydrated) return;
+    const inAuth = segments[0] === 'login';
+    const inCoach = segments[0] === '(coach)';
+    const inTrainee = segments[0] === '(trainee)';
+
+    if (!state.account) {
+      if (!inAuth) router.replace('/login');
+      return;
+    }
+
+    const isCoachView = state.account.role === 'coach' && !state.viewAsTrainee;
+
+    if (inAuth) {
+      router.replace(isCoachView ? '/dashboard' : '/home');
+      return;
+    }
+    if (isCoachView && inTrainee) {
+      router.replace('/dashboard');
+      return;
+    }
+    if (!isCoachView && inCoach) {
+      router.replace('/home');
+    }
+  }, [state.account, state.viewAsTrainee, state.hydrated, segments, router]);
+
+  if (!state.hydrated) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bgBase, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.bgBase },
+        animation: 'slide_from_right',
+      }}
+    >
+      <Stack.Screen name="index" />
+      <Stack.Screen name="login" options={{ animation: 'fade' }} />
+      <Stack.Screen name="(trainee)" options={{ animation: 'fade' }} />
+      <Stack.Screen name="(coach)" options={{ animation: 'fade' }} />
+      <Stack.Screen name="session" options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="routine/[id]" />
+      <Stack.Screen name="client/[id]" />
+      <Stack.Screen name="library/[id]" />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    JetBrainsMono_500Medium,
+    JetBrainsMono_600SemiBold,
+    JetBrainsMono_700Bold,
+  });
+
+  if (!loaded && !error) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bgBase, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <StoreProvider>
+        <RootNavigator />
+      </StoreProvider>
+    </SafeAreaProvider>
+  );
+}

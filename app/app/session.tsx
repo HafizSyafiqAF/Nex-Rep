@@ -1,0 +1,597 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Badge } from '@/components/Chip';
+import { ExercisePicker } from '@/components/ExercisePicker';
+import { Sheet } from '@/components/Sheet';
+import { detectPRs, computeVolume, useStore } from '@/store/StoreContext';
+import { ActiveSession, PRRecord, Routine, Session, SetLog, SetType } from '@/types';
+import { colors, fonts, radius, space } from '@/theme/tokens';
+import { formatClock, uid } from '@/utils/format';
+
+const SET_TYPES: SetType[] = ['W', '1', '2', '3', 'D', 'F'];
+const MAX_WEIGHT = 400;
+
+const SET_TYPE_COLOR: Record<SetType, string> = {
+  W: colors.onSurfaceMuted,
+  '1': colors.primary,
+  '2': colors.primary,
+  '3': colors.primary,
+  D: colors.warning,
+  F: colors.danger,
+};
+
+export default function SessionScreen() {
+  const { state, dispatch } = useStore();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  const active = state.activeSession;
+  const [now, setNow] = useState(Date.now());
+  const [pickerFor, setPickerFor] = useState<string | 'add' | null>(null);
+  const [finishOpen, setFinishOpen] = useState(false);
+  const [celebration, setCelebration] = useState<PRRecord[]>([]);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const restRemaining = active?.restTimerEndsAt ? Math.max(0, Math.ceil((active.restTimerEndsAt - now) / 1000)) : 0;
+
+  useEffect(() => {
+    if (active?.restTimerEndsAt && restRemaining <= 0) {
+      dispatch({ type: 'CLEAR_REST' });
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    }
+  }, [active?.restTimerEndsAt, restRemaining, dispatch]);
+
+  const volume = useMemo(() => (active ? computeVolume(active.exercises) : 0), [active]);
+  const doneSets = useMemo(
+    () => (active ? active.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0) : 0),
+    [active],
+  );
+  const totalSets = useMemo(
+    () => (active ? active.exercises.reduce((n, e) => n + e.sets.length, 0) : 0),
+    [active],
+  );
+
+  if (!active) {
+    return (
+      <View style={[styles.root, { paddingTop: insets.top + space.xl, paddingHorizontal: space.page }]}>
+        <AppText variant="headlineMd">Tidak ada sesi aktif</AppText>
+        <AppText variant="bodyMd" color={colors.onSurfaceMuted} style={{ marginTop: space.sm }}>
+          Pilih routine lalu tekan Mulai Latihan.
+        </AppText>
+        <Button label="Kembali" onPress={() => router.back()} style={{ marginTop: space.lg }} variant="secondary" />
+      </View>
+    );
+  }
+
+  const updateSet = (exerciseId: string, setId: string, patch: Partial<SetLog>) =>
+    dispatch({ type: 'UPDATE_SET', payload: { exerciseId, setId, patch } });
+
+  const toggleSet = (exerciseId: string, set: SetLog, restSeconds: number) => {
+    if (!set.done) {
+      if (!set.weight || !set.reps) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        Alert.alert('Data belum lengkap', 'Isi beban dan repetisi sebelum menandai set selesai.');
+        return;
+      }
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      dispatch({ type: 'TOGGLE_SET', payload: { exerciseId, setId: set.id, restSeconds } });
+      dispatch({
+        type: 'START_REST',
+        payload: { endsAt: Date.now() + restSeconds * 1000, exerciseName: '' },
+      });
+    } else {
+      dispatch({ type: 'TOGGLE_SET', payload: { exerciseId, setId: set.id, restSeconds } });
+    }
+  };
+
+  const cycleSetType = (exerciseId: string, set: SetLog) => {
+    const idx = SET_TYPES.indexOf(set.setType);
+    const next = SET_TYPES[(idx + 1) % SET_TYPES.length];
+    updateSet(exerciseId, set.id, { setType: next });
+    void Haptics.selectionAsync();
+  };
+
+  const addSet = (exerciseId: string) => {
+    const ex = active.exercises.find((e) => e.id === exerciseId);
+    if (!ex) return;
+    const last = ex.sets[ex.sets.length - 1];
+    dispatch({
+      type: 'ADD_SET',
+      payload: {
+        exerciseId,
+        set: {
+          id: uid('st'),
+          setType: '1',
+          weight: last?.weight ?? null,
+          reps: last?.reps ?? null,
+          done: false,
+        },
+      },
+    });
+  };
+
+  const removeSet = (exerciseId: string, setId: string) =>
+    dispatch({ type: 'REMOVE_SET', payload: { exerciseId, setId } });
+
+  const buildSessionPayload = (): Session => {
+    const finishedAt = Date.now();
+    const base: Session = {
+      id: active.id,
+      routineId: active.routineId,
+      name: active.name,
+      startedAt: active.startedAt,
+      finishedAt,
+      exercises: active.exercises,
+      volume: computeVolume(active.exercises),
+      prs: [],
+    };
+    return { ...base, prs: detectPRs(base, state.sessions) };
+  };
+
+  const attemptFinish = () => {
+    const hasData = doneSets > 0;
+    if (!hasData) {
+      Alert.alert('Belum ada set selesai', 'Selesaikan minimal satu set sebelum mengakhiri sesi.');
+      return;
+    }
+    if (active.mutated) {
+      setFinishOpen(true);
+      return;
+    }
+    finalize(null);
+  };
+
+  const finalize = (syncToRoutine: boolean | null) => {
+    const session = buildSessionPayload();
+    let routineToSync: Routine | null = null;
+
+    if (syncToRoutine && active.routineId) {
+      const original = state.routines.find((r) => r.id === active.routineId);
+      routineToSync = {
+        id: active.routineId,
+        name: original?.name ?? active.name,
+        updatedAt: Date.now(),
+        exercises: active.exercises.map((e) => ({
+          id: e.id,
+          exerciseId: e.exerciseId,
+          name: e.name,
+          muscle: e.muscle,
+          targetSets: e.sets.length,
+          targetReps: original?.exercises.find((x) => x.exerciseId === e.exerciseId)?.targetReps ?? '8-12',
+        })),
+      };
+    }
+
+    setFinishOpen(false);
+    dispatch({ type: 'FINISH_SESSION', payload: { session, routineToSync } });
+
+    if (session.prs.length) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCelebration(session.prs);
+      setTimeout(() => {
+        setCelebration([]);
+        router.replace('/(trainee)/home');
+      }, 2200);
+    } else {
+      router.replace('/(trainee)/home');
+    }
+  };
+
+  const confirmCancel = () => {
+    Alert.alert('Batalkan sesi?', 'Semua data sesi ini akan hilang.', [
+      { text: 'Lanjut latihan', style: 'cancel' },
+      { text: 'Batalkan', style: 'destructive', onPress: () => { dispatch({ type: 'CANCEL_SESSION' }); router.back(); } },
+    ]);
+  };
+
+  return (
+    <View style={styles.root}>
+      {/* Sticky header */}
+      <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
+        <View style={styles.headerTop}>
+          <Pressable onPress={confirmCancel} style={styles.headerIcon}>
+            <Ionicons name="close" size={22} color={colors.onSurface} />
+          </Pressable>
+          <View style={{ flex: 1, gap: 1 }}>
+            <AppText variant="semiBold" size={15} numberOfLines={1}>
+              {active.name}
+            </AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Ionicons name="time-outline" size={12} color={colors.onSurfaceMuted} />
+              <AppText variant="mono" size={12} color={colors.onSurfaceMuted}>
+                {formatClock((now - active.startedAt) / 1000)}
+              </AppText>
+              <AppText variant="mono" size={12} color={colors.primary}>
+                {Math.round(volume)} kg
+              </AppText>
+            </View>
+          </View>
+          <Button label="Selesai" onPress={attemptFinish} size="md" />
+        </View>
+
+        {active.restTimerEndsAt && restRemaining > 0 ? (
+          <View style={styles.restBar}>
+            <Ionicons name="timer-outline" size={16} color={colors.coachAccent} />
+            <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+              Rest Timer
+            </AppText>
+            <AppText variant="monoBold" size={16} color={colors.coachAccent} style={{ flex: 1 }}>
+              {formatClock(restRemaining)}
+            </AppText>
+            <Pressable onPress={() => dispatch({ type: 'CLEAR_REST' })} style={styles.skipBtn}>
+              <AppText variant="semiBold" size={12} color={colors.onSurface}>
+                Skip
+              </AppText>
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: space.page, paddingBottom: insets.bottom + 120, gap: space.md, paddingTop: space.md }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.gridHead}>
+          <AppText variant="labelSm" color={colors.onSurfaceMuted} style={styles.colSet}>
+            SET
+          </AppText>
+          <AppText variant="labelSm" color={colors.onSurfaceMuted} style={styles.colInput}>
+            KG
+          </AppText>
+          <AppText variant="labelSm" color={colors.onSurfaceMuted} style={styles.colInput}>
+            REPS
+          </AppText>
+          <AppText variant="labelSm" color={colors.onSurfaceMuted} style={styles.colDone}>
+            DONE
+          </AppText>
+        </View>
+
+        {active.exercises.map((exercise) => {
+          const hasTypo = exercise.sets.some((s) => (s.weight ?? 0) > MAX_WEIGHT);
+          return (
+            <Card key={exercise.id} style={{ gap: space.sm, padding: space.md }}>
+              <View style={styles.exerciseHead}>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <AppText variant="semiBold" size={15} numberOfLines={1}>
+                    {exercise.name}
+                  </AppText>
+                  <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                    {exercise.muscle} · rest {exercise.restSeconds}s
+                  </AppText>
+                </View>
+                <Pressable onPress={() => setPickerFor(exercise.id)} hitSlop={8} style={styles.miniBtn}>
+                  <Ionicons name="swap-horizontal" size={16} color={colors.onSurfaceMuted} />
+                </Pressable>
+                <Pressable
+                  onPress={() => dispatch({ type: 'REMOVE_EXERCISE', payload: exercise.id })}
+                  hitSlop={8}
+                  style={styles.miniBtn}
+                >
+                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                </Pressable>
+              </View>
+
+              {hasTypo ? (
+                <View style={styles.typoBanner}>
+                  <Ionicons name="warning" size={14} color={colors.danger} />
+                  <AppText variant="labelSm" size={11} color={colors.danger} style={{ flex: 1 }}>
+                    Beban &gt; {MAX_WEIGHT} kg terdeteksi. Cek lagi input kamu.
+                  </AppText>
+                </View>
+              ) : null}
+
+              {exercise.sets.map((set, index) => {
+                const isTypo = (set.weight ?? 0) > MAX_WEIGHT;
+                return (
+                  <View key={set.id} style={[styles.setRow, set.done && styles.setRowDone]}>
+                    <Pressable onPress={() => cycleSetType(exercise.id, set)} style={styles.colSet}>
+                      <View style={[styles.typeBadge, { borderColor: SET_TYPE_COLOR[set.setType] }]}>
+                        <AppText variant="monoBold" size={11} color={SET_TYPE_COLOR[set.setType]}>
+                          {set.setType}
+                        </AppText>
+                      </View>
+                    </Pressable>
+
+                    <TextInput
+                      value={set.weight === null ? '' : String(set.weight)}
+                      onChangeText={(t) => {
+                        const cleaned = t.replace(/[^0-9.]/g, '');
+                        updateSet(exercise.id, set.id, { weight: cleaned === '' ? null : Number(cleaned) });
+                        if (Number(cleaned) > MAX_WEIGHT) {
+                          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                        }
+                      }}
+                      keyboardType="decimal-pad"
+                      placeholder="0"
+                      placeholderTextColor={colors.onSurfaceMuted}
+                      style={[styles.colInput, styles.setInput, isTypo && { borderColor: colors.danger }]}
+                      editable={!set.done}
+                    />
+
+                    <TextInput
+                      value={set.reps === null ? '' : String(set.reps)}
+                      onChangeText={(t) => {
+                        const cleaned = t.replace(/[^0-9]/g, '');
+                        updateSet(exercise.id, set.id, { reps: cleaned === '' ? null : Number(cleaned) });
+                      }}
+                      keyboardType="number-pad"
+                      placeholder="0"
+                      placeholderTextColor={colors.onSurfaceMuted}
+                      style={[styles.colInput, styles.setInput]}
+                      editable={!set.done}
+                    />
+
+                    <View style={styles.colDone}>
+                      <Pressable
+                        onPress={() => toggleSet(exercise.id, set, exercise.restSeconds)}
+                        style={[styles.doneBtn, set.done && styles.doneBtnActive]}
+                      >
+                        <Ionicons name="checkmark" size={18} color={set.done ? '#FFFFFF' : colors.onSurfaceMuted} />
+                      </Pressable>
+                    </View>
+
+                    {!set.done && exercise.sets.length > 1 ? (
+                      <Pressable onPress={() => removeSet(exercise.id, set.id)} hitSlop={6} style={styles.removeSet}>
+                        <Ionicons name="close" size={13} color={colors.onSurfaceMuted} />
+                      </Pressable>
+                    ) : (
+                      <View style={{ width: 18 }} />
+                    )}
+                  </View>
+                );
+              })}
+
+              <Pressable onPress={() => addSet(exercise.id)} style={styles.addSetBtn}>
+                <Ionicons name="add" size={14} color={colors.onSurfaceMuted} />
+                <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                  Tambah set
+                </AppText>
+              </Pressable>
+            </Card>
+          );
+        })}
+
+        <Button label="Tambah gerakan" variant="secondary" icon="add" onPress={() => setPickerFor('add')} full />
+      </ScrollView>
+
+      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + space.md }]}>
+        <View style={{ flex: 1 }}>
+          <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+            Progress set
+          </AppText>
+          <AppText variant="monoBold" size={16}>
+            {doneSets}/{totalSets}
+          </AppText>
+        </View>
+        <Button label="Selesai Latihan" onPress={attemptFinish} size="lg" />
+      </View>
+
+      <ExercisePicker
+        visible={pickerFor !== null}
+        onClose={() => setPickerFor(null)}
+        onPick={(exercise) => {
+          const newExercise = {
+            id: uid('se'),
+            exerciseId: exercise.id,
+            name: exercise.name,
+            muscle: exercise.muscle,
+            restSeconds: 120,
+            sets: [{ id: uid('st'), setType: '1' as SetType, weight: null, reps: null, done: false }],
+          };
+          if (pickerFor === 'add') {
+            dispatch({ type: 'ADD_EXERCISE', payload: newExercise });
+          } else if (pickerFor) {
+            dispatch({ type: 'REPLACE_EXERCISE', payload: { exerciseId: pickerFor, replacement: newExercise } });
+          }
+          setPickerFor(null);
+        }}
+      />
+
+      <Sheet
+        visible={finishOpen}
+        onClose={() => setFinishOpen(false)}
+        title="Update Routine?"
+        subtitle="Kamu mengubah gerakan di sesi ini. Simpan perubahan ke routine asli?"
+      >
+        <View style={{ gap: space.md }}>
+          <Button
+            label="Simpan ke Routine Asli"
+            icon="save-outline"
+            size="lg"
+            full
+            onPress={() => finalize(true)}
+          />
+          <Button label="Tidak, Hanya Hari Ini" variant="secondary" size="lg" full onPress={() => finalize(false)} />
+        </View>
+      </Sheet>
+
+      {celebration.length ? (
+        <View style={styles.celebration}>
+          <View style={styles.celebrationCard}>
+            <View style={styles.trophyWrap}>
+              <Ionicons name="trophy" size={30} color={colors.onPrimary} />
+            </View>
+            <AppText variant="headlineMd" center>
+              Personal Record!
+            </AppText>
+            {celebration.slice(0, 3).map((pr) => (
+              <AppText key={pr.exerciseId} variant="mono" size={13} color={colors.premium} center>
+                {pr.exerciseName} — {pr.weight}kg × {pr.reps}
+              </AppText>
+            ))}
+            <Badge label={`${celebration.length} PR baru`} color={colors.premium} />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bgBase },
+  header: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.outline,
+    paddingHorizontal: space.page,
+    paddingBottom: space.sm,
+    backgroundColor: colors.bgBase,
+    gap: space.sm,
+  },
+  headerTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.base,
+    backgroundColor: colors.surface1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  restBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: colors.coachContainer,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  skipBtn: {
+    backgroundColor: colors.surface2,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: 4,
+  },
+  gridHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs },
+  colSet: { width: 44, alignItems: 'center', justifyContent: 'center', textAlign: 'center' },
+  colInput: { flex: 1, textAlign: 'center' },
+  colDone: { width: 48, alignItems: 'center' },
+  exerciseHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  miniBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface2,
+  },
+  typoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    backgroundColor: colors.danger + '1A',
+    borderWidth: 1,
+    borderColor: colors.danger + '55',
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: 6,
+  },
+  setRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    paddingVertical: 2,
+  },
+  setRowDone: {
+    backgroundColor: colors.success + '1A',
+    borderColor: colors.success + '4D',
+    paddingHorizontal: space.xs,
+  },
+  typeBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  setInput: {
+    backgroundColor: colors.surface2,
+    borderWidth: 1,
+    borderColor: colors.outline,
+    borderRadius: radius.sm,
+    height: 44,
+    color: colors.onSurface,
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  doneBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneBtnActive: { backgroundColor: colors.success },
+  removeSet: { width: 18, alignItems: 'center' },
+  addSetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+    paddingVertical: space.sm,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.outline,
+    marginTop: space.xs,
+  },
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.lg,
+    paddingHorizontal: space.page,
+    paddingTop: space.md,
+    backgroundColor: colors.bgBase,
+    borderTopWidth: 1,
+    borderTopColor: colors.outline,
+  },
+  celebration: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15,17,21,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.xl,
+  },
+  celebrationCard: {
+    backgroundColor: colors.surface1,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.premium + '66',
+    padding: space.xl,
+    alignItems: 'center',
+    gap: space.md,
+    width: '100%',
+  },
+  trophyWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.premium,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
