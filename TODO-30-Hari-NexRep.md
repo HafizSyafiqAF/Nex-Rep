@@ -26,7 +26,7 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 | Hari | Target | Status |
 |------|--------|--------|
 | 0 | Git init + remote + commit awal | [x] |
-| 1 | Smoke test Expo Go di HP | [ ] |
+| 1 | Smoke test Expo Go di HP | [~] |
 | 2 | Setup Jest + test selectors | [ ] |
 | 3 | Modul native + dev client | [ ] |
 | 4 | Unit kg/lbs end-to-end | [ ] |
@@ -85,13 +85,19 @@ Project belum jadi git repo. 30 hari kerja tanpa version control = satu salah ed
 ### Hari 1 — Smoke test Expo Go di HP
 Tujuan: pastikan app benar-benar jalan di HP, bukan cuma di browser.
 
-- [ ] `cd app && npx expo start`
-- [ ] Scan QR pakai Expo Go (Android) / Kamera (iOS)
+- [x] `cd app && npx expo start` (dijalankan `--lan`, Metro di port 8082 karena 8081 dipakai proses lama)
+- [~] Scan QR pakai Expo Go (Android) / Kamera (iOS) — belum; butuh HP fisik
 - [ ] Telusuri: login → home → workout → sesi → finish → profile
 - [ ] Cek spesifik: font Inter/JetBrains Mono termuat, safe area tidak ketutup notch, keyboard tidak menutup input, haptic bergetar, tab bar di posisi benar
-- [ ] Catat semua yang rusak di tabel **Temuan**
+- [~] Catat semua yang rusak di tabel **Temuan** — 3 temuan environment tercatat, bug UI belum ada (belum diuji di HP)
 - [ ] Selesai kalau: alur utama jalan di HP tanpa crash, daftar bug native tercatat
 - [ ] Commit
+
+**Hasil server-side (2026-11-23) — terverifikasi:**
+- Metro up di `http://192.168.110.121:8082`, manifest Expo valid (`sdkVersion 58.0.0`, name `NexRep`, `debuggerHost 192.168.110.121:8082`).
+- Bundle Android compile sukses: `HTTP 200`, 6.7 MB, 1442 modul, ~18s cold. Log Metro: `Android Bundled 12159ms node_modules\expo-router\entry.js`.
+- `npm run typecheck` bersih (0 error).
+- Sisa kerja Hari 1 = sentuh HP: scan QR, telusuri alur, catat bug native.
 
 ### Hari 2 — Setup Jest + test selectors pertama
 Test yang ditulis 3 minggu setelah kode = test yang mengunci bug lama. Mulai sekarang.
@@ -374,7 +380,9 @@ Catat bug/ide yang ketemu saat kerja, jangan langsung dikerjakan.
 
 | Tanggal | Temuan | Platform | Prioritas |
 |---------|--------|----------|-----------|
-| | | | |
+| 2026-11-23 | Node.js v20.20.2 di mesin ini di bawah minimum SDK 58 (butuh >=22.13.0). Metro tetap jalan, tapi upgrade Node dianjurkan sebelum build dev client | Windows | Tinggi |
+| 2026-11-23 | Port 8081 dipakai proses Expo lama (`start --web`) — Metro NexRep naik ke 8082. Matikan proses lama atau pakai `--port` eksplisit supaya QR tidak salah port | Windows | Sedang |
+| 2026-11-23 | Belum ada `.gitignore` di root repo (hanya `app/.gitignore`) — `.env` root belum terlindungi | Repo | Sedang |
 
 ---
 
@@ -386,7 +394,10 @@ Kalau target harian beda dari rencana, tulis di sini — ini yang jadi acuan ker
 - [ ]
 
 ### Hari 1
-- [ ]
+- [x] Jalankan Metro (`npx expo start --lan`, port 8082)
+- [x] Verifikasi manifest + bundle Android (HTTP 200, 1442 modul)
+- [x] `npm run typecheck` bersih
+- [~] Scan QR + telusuri alur di HP — MENUNGGU HP FISIK
 
 ### Hari 2
 - [ ]
