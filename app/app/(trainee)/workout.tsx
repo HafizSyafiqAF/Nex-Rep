@@ -10,6 +10,7 @@ import { Badge } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { Metric, SectionHeader } from '@/components/Primitives';
 import { Sheet } from '@/components/Sheet';
+import { SkeletonList } from '@/components/Skeleton';
 import { useStore, buildSessionFromRoutine } from '@/store/StoreContext';
 import { totalStats, weeklySummary } from '@/store/selectors';
 import { Session } from '@/types';
@@ -108,7 +109,9 @@ export default function WorkoutScreen() {
 
         <View>
           <SectionHeader title="Riwayat Latihan" />
-          {state.sessions.length === 0 ? (
+          {!state.hydrated ? (
+            <SkeletonList count={3} />
+          ) : state.sessions.length === 0 ? (
             <EmptyState title="Belum ada riwayat" body="Selesaikan sesi pertamamu untuk melihat progres di sini." />
           ) : (
             <View style={{ gap: space.sm }}>

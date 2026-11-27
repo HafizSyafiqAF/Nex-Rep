@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
@@ -12,7 +12,8 @@ import { ExercisePicker } from '@/components/ExercisePicker';
 import { Sheet } from '@/components/Sheet';
 import { detectPRs, computeVolume, useStore } from '@/store/StoreContext';
 import { ActiveSession, PRRecord, Routine, Session, SetLog, SetType } from '@/types';
-import { colors, fonts, radius, space } from '@/theme/tokens';
+import { easeOut } from '@/theme/motion';
+import { colors, fonts, motion, radius, space } from '@/theme/tokens';
 import { formatClock, formatVolume, formatWeight, fromDisplayWeight, toDisplayWeight, uid } from '@/utils/format';
 import { triggerImpact, triggerNotify, triggerSelection } from '@/utils/haptics';
 import { afterTouch, confirm, notify } from '@/utils/dialog';
@@ -28,6 +29,40 @@ const SET_TYPE_COLOR: Record<SetType, string> = {
   D: colors.warning,
   F: colors.danger,
 };
+
+function DoneCheckButton({
+  done,
+  onPress,
+  label,
+}: {
+  done: boolean;
+  onPress: () => void;
+  label: string;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const opacity = useRef(new Animated.Value(done ? 1 : 0.85)).current;
+
+  useEffect(() => {
+    const half = Math.round(motion.stateChange / 2);
+    const anim = Animated.parallel([
+      Animated.sequence([
+        Animated.timing(scale, { toValue: done ? 1.12 : 0.92, duration: half, easing: easeOut, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1, duration: half, easing: easeOut, useNativeDriver: true }),
+      ]),
+      Animated.timing(opacity, { toValue: done ? 1 : 0.85, duration: motion.stateChange, easing: easeOut, useNativeDriver: true }),
+    ]);
+    anim.start();
+    return () => anim.stop();
+  }, [done, scale, opacity]);
+
+  return (
+    <Pressable onPress={onPress} hitSlop={4} accessibilityLabel={label}>
+      <Animated.View style={[styles.doneBtn, done && styles.doneBtnActive, { opacity, transform: [{ scale }] }]}>
+        <Ionicons name="checkmark" size={18} color={done ? '#FFFFFF' : colors.onSurfaceMuted} />
+      </Animated.View>
+    </Pressable>
+  );
+}
 
 export default function SessionScreen() {
   const { state, dispatch } = useStore();
@@ -445,14 +480,11 @@ export default function SessionScreen() {
                     />
 
                     <View style={styles.colDone}>
-                      <Pressable
+                      <DoneCheckButton
+                        done={set.done}
                         onPress={() => toggleSet(exercise.id, set, exercise.restSeconds)}
-                        style={[styles.doneBtn, set.done && styles.doneBtnActive]}
-                        hitSlop={4}
-                        accessibilityLabel={set.done ? `Batalkan set ${index + 1}` : `Tandai set ${index + 1} selesai`}
-                      >
-                        <Ionicons name="checkmark" size={18} color={set.done ? '#FFFFFF' : colors.onSurfaceMuted} />
-                      </Pressable>
+                        label={set.done ? `Batalkan set ${index + 1}` : `Tandai set ${index + 1} selesai`}
+                      />
                     </View>
 
                     {!set.done && exercise.sets.length > 1 ? (

@@ -1,7 +1,8 @@
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
-import { colors, radius, space } from '@/theme/tokens';
+import { easeOut } from '@/theme/motion';
+import { colors, motion, radius, space } from '@/theme/tokens';
 
 type Props = {
   label: string;
@@ -11,27 +12,48 @@ type Props = {
   compact?: boolean;
 };
 
-export function Chip({ label, active, onPress, accent = colors.primary, compact }: Props) {
+export function Chip({ label, active = false, onPress, accent = colors.primary, compact }: Props) {
+  const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
+
+  useEffect(() => {
+    const anim = Animated.timing(progress, {
+      toValue: active ? 1 : 0,
+      duration: motion.stateChange,
+      easing: easeOut,
+      useNativeDriver: false,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [active, progress]);
+
+  const backgroundColor = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [colors.surface2, accent],
+  });
+  const borderColor = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [colors.outline, accent],
+  });
+
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        compact && styles.compact,
-        {
-          backgroundColor: active ? accent : colors.surface2,
-          borderColor: active ? accent : colors.outline,
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}
-    >
-      <AppText
-        variant="semiBold"
-        size={compact ? 11 : 13}
-        color={active ? colors.onPrimary : colors.onSurfaceMuted}
-      >
-        {label}
-      </AppText>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }}>
+      {({ pressed }) => (
+        <Animated.View
+          style={[
+            styles.chip,
+            compact && styles.compact,
+            { backgroundColor, borderColor, opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
+          <AppText
+            variant="semiBold"
+            size={compact ? 11 : 13}
+            color={active ? colors.onPrimary : colors.onSurfaceMuted}
+          >
+            {label}
+          </AppText>
+        </Animated.View>
+      )}
     </Pressable>
   );
 }

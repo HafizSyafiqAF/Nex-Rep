@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, View, Pressable } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, Switch, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,8 @@ import { PaywallSheet } from '@/components/PaywallSheet';
 import { Sheet } from '@/components/Sheet';
 import { useStore } from '@/store/StoreContext';
 import { totalStats } from '@/store/selectors';
-import { colors, radius, space } from '@/theme/tokens';
+import { fadeOut } from '@/theme/motion';
+import { colors, motion, radius, space } from '@/theme/tokens';
 import { formatVolume, fromDisplayWeight, toDisplayWeight } from '@/utils/format';
 import { notify } from '@/utils/dialog';
 
@@ -32,6 +33,8 @@ export default function TraineeProfile() {
   const [paywall, setPaywall] = useState(false);
   const [coachSheet, setCoachSheet] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
+  const screenOpacity = useRef(new Animated.Value(1)).current;
+  const switchingRef = useRef(false);
 
   useEffect(() => {
     if (account?.weightKg) {
@@ -66,8 +69,17 @@ export default function TraineeProfile() {
 
   const isCoachViewing = account.role === 'coach';
 
+  const switchToCoach = () => {
+    if (switchingRef.current) return;
+    switchingRef.current = true;
+    fadeOut(screenOpacity, motion.modeSwitch).start(() => {
+      dispatch({ type: 'SET_VIEW_AS_TRAINEE', payload: false });
+      router.replace('/dashboard');
+    });
+  };
+
   return (
-    <View style={styles.root}>
+    <Animated.View style={[styles.root, { opacity: screenOpacity }]}>
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + space.lg,
@@ -233,10 +245,7 @@ export default function TraineeProfile() {
             label="Kembali ke Coach Mode"
             icon="swap-horizontal"
             variant="secondary"
-            onPress={() => {
-              dispatch({ type: 'SET_VIEW_AS_TRAINEE', payload: false });
-              router.replace('/dashboard');
-            }}
+            onPress={switchToCoach}
             full
           />
         ) : null}
@@ -260,7 +269,7 @@ export default function TraineeProfile() {
           setPaywall(false);
         }}
       />
-    </View>
+    </Animated.View>
   );
 }
 

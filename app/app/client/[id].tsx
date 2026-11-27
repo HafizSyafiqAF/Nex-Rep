@@ -15,6 +15,7 @@ import { PaywallSheet } from '@/components/PaywallSheet';
 import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme/tokens';
 import { ACTIVITY_META } from '@/utils/activity';
+import { afterTouch, confirm } from '@/utils/dialog';
 
 export default function ClientDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,6 +45,22 @@ export default function ClientDetailScreen() {
       dispatch({ type: 'UPDATE_CLIENT', payload: { clientId: client.id, patch: { note: note.trim() } } });
     }
     setEditingNote(false);
+  };
+
+  const deleteClient = () => {
+    confirm(
+      'Hapus klien?',
+      `${client.name} akan dihapus dari daftar klien aktif kamu.`,
+      {
+        confirmLabel: 'Hapus Klien',
+        cancelLabel: 'Batal',
+        destructive: true,
+        onConfirm: () => {
+          dispatch({ type: 'REMOVE_CLIENT', payload: client.id });
+          afterTouch(() => router.back());
+        },
+      },
+    );
   };
 
   return (
@@ -214,6 +231,7 @@ export default function ClientDetailScreen() {
         </View>
 
         <Button label="Assign Program Baru" icon="add-circle-outline" variant="coach" size="lg" onPress={() => setProgramOpen(true)} full />
+        <Button label="Hapus Klien" icon="trash-outline" variant="danger" onPress={deleteClient} full />
       </ScrollView>
 
       <Sheet visible={programOpen} onClose={() => setProgramOpen(false)} title="Assign Program" subtitle={`Pilih template untuk ${client.name}`}>

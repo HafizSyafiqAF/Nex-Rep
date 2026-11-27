@@ -16,8 +16,9 @@ import {
   JetBrainsMono_700Bold,
 } from '@expo-google-fonts/jetbrains-mono';
 import { StoreProvider, useStore } from '@/store/StoreContext';
+import { SkeletonScreen } from '@/components/Skeleton';
 import { DialogHost } from '@/utils/dialog';
-import { colors } from '@/theme/tokens';
+import { colors, motion } from '@/theme/tokens';
 
 function RootNavigator() {
   const { state } = useStore();
@@ -51,11 +52,7 @@ function RootNavigator() {
   }, [state.account, state.viewAsTrainee, state.hydrated, segments, router]);
 
   if (!state.hydrated) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.bgBase, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   // Setelah logout, route masih di screen lama satu commit sebelum useEffect
@@ -79,9 +76,9 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Screen name="login" options={{ animation: 'fade' }} />
-      <Stack.Screen name="(trainee)" options={{ animation: 'fade' }} />
-      <Stack.Screen name="(coach)" options={{ animation: 'fade' }} />
+      <Stack.Screen name="login" options={{ animation: 'fade', animationDuration: motion.modeSwitch }} />
+      <Stack.Screen name="(trainee)" options={{ animation: 'fade', animationDuration: motion.modeSwitch }} />
+      <Stack.Screen name="(coach)" options={{ animation: 'fade', animationDuration: motion.modeSwitch }} />
       <Stack.Screen name="session" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="routine/[id]" />
       <Stack.Screen name="client/[id]" />

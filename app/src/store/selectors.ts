@@ -1,11 +1,33 @@
 import { AppState, Session } from '@/types';
-import { isThisWeek } from '@/utils/format';
+import { isThisWeek, startOfWeek } from '@/utils/format';
+
+const DAY_LABELS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
+const DAY_MS = 86_400_000;
 
 export function weeklySummary(sessions: Session[]) {
   const week = sessions.filter((s) => isThisWeek(s.startedAt));
   const volume = week.reduce((sum, s) => sum + s.volume, 0);
   const prCount = week.reduce((sum, s) => sum + s.prs.length, 0);
   return { count: week.length, volume, prCount, sessions: week };
+}
+
+export function dailyWeeklyVolume(sessions: Session[], now = new Date()) {
+  const monday = startOfWeek(now);
+  const nextMonday = monday + 7 * DAY_MS;
+  const todayIdx = (now.getDay() + 6) % 7; // monday = 0 .. sunday = 6
+  const totals = Array<number>(7).fill(0);
+
+  sessions.forEach((s) => {
+    if (s.startedAt < monday || s.startedAt >= nextMonday) return;
+    const idx = Math.floor((s.startedAt - monday) / DAY_MS);
+    if (idx >= 0 && idx < 7) totals[idx] += s.volume;
+  });
+
+  return DAY_LABELS.map((label, i) => ({
+    label,
+    volume: totals[i],
+    isToday: i === todayIdx,
+  }));
 }
 
 export function totalStats(sessions: Session[]) {

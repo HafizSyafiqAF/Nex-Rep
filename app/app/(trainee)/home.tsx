@@ -8,8 +8,10 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Badge } from '@/components/Chip';
 import { Avatar, Metric, ProgressBar, SectionHeader } from '@/components/Primitives';
+import { SkeletonList } from '@/components/Skeleton';
+import { VolumeChart } from '@/components/VolumeChart';
 import { useStore } from '@/store/StoreContext';
-import { weeklySummary, personalRecords } from '@/store/selectors';
+import { dailyWeeklyVolume, weeklySummary, personalRecords } from '@/store/selectors';
 import { colors, radius, space } from '@/theme/tokens';
 import { formatShortDate, formatVolume, formatWeight } from '@/utils/format';
 
@@ -21,6 +23,7 @@ export default function TraineeHome() {
   const unit = account?.unit ?? 'kg';
 
   const summary = useMemo(() => weeklySummary(state.sessions), [state.sessions]);
+  const dailyVolume = useMemo(() => dailyWeeklyVolume(state.sessions), [state.sessions]);
   const prs = useMemo(() => personalRecords(state.sessions).slice(0, 3), [state.sessions]);
   const todayRoutine = state.routines[0];
   const weeklyGoal = 4;
@@ -73,6 +76,8 @@ export default function TraineeHome() {
             <View style={styles.vDivider} />
             <Metric label="PR Baru" value={String(summary.prCount)} color={colors.premium} />
           </View>
+
+          <VolumeChart data={dailyVolume} unit={unit} />
 
           <View style={{ gap: space.sm }}>
             <ProgressBar value={goalPct} />
@@ -159,6 +164,9 @@ export default function TraineeHome() {
 
         <View>
           <SectionHeader title="Riwayat Sesi" action="Lihat semua" onAction={() => router.push('/(trainee)/workout')} />
+          {!state.hydrated ? (
+            <SkeletonList count={3} />
+          ) : (
           <View style={{ gap: space.sm }}>
             {state.sessions.slice(0, 4).map((s) => (
               <Card key={s.id} style={styles.historyCard}>
@@ -186,6 +194,7 @@ export default function TraineeHome() {
               </Card>
             ))}
           </View>
+          )}
         </View>
       </ScrollView>
     </View>

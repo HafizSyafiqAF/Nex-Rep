@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
@@ -9,6 +10,7 @@ import { Card } from '@/components/Card';
 import { Chip, StatusDot, Badge } from '@/components/Chip';
 import { Avatar, ProgressBar } from '@/components/Primitives';
 import { Sheet } from '@/components/Sheet';
+import { SkeletonList } from '@/components/Skeleton';
 import { PaywallSheet } from '@/components/PaywallSheet';
 import { useStore } from '@/store/StoreContext';
 import { clientQuota } from '@/store/selectors';
@@ -133,6 +135,9 @@ export default function ClientsScreen() {
           ))}
         </ScrollView>
 
+        {!state.hydrated ? (
+          <SkeletonList count={4} />
+        ) : (
         <View style={{ gap: space.sm }}>
           {filtered.map((c) => {
             const meta = ACTIVITY_META[c.activity];
@@ -184,6 +189,7 @@ export default function ClientsScreen() {
             </View>
           ) : null}
         </View>
+        )}
       </ScrollView>
 
       <Pressable style={styles.fab} onPress={openInvite} accessibilityLabel="Undang klien baru">
@@ -199,6 +205,35 @@ export default function ClientsScreen() {
             <AppText variant="labelSm" color={colors.onSurfaceMuted}>
               Kode undangan kamu
             </AppText>
+            <View style={styles.codeActions}>
+              <Button
+                label="Salin"
+                icon="copy-outline"
+                variant="secondary"
+                size="md"
+                style={{ flex: 1 }}
+                onPress={async () => {
+                  const code = state.account?.coachCode;
+                  if (!code) return;
+                  await Clipboard.setStringAsync(code);
+                  notify('Kode disalin', `${code} sudah ada di clipboard.`);
+                }}
+              />
+              <Button
+                label="Bagikan"
+                icon="share-social-outline"
+                variant="coach"
+                size="md"
+                style={{ flex: 1 }}
+                onPress={() => {
+                  const code = state.account?.coachCode;
+                  if (!code) return;
+                  void Share.share({
+                    message: `Gabung program latihanku di NexRep! Masukkan kode undangan ${code} di menu My Coach.`,
+                  });
+                }}
+              />
+            </View>
           </View>
           <View style={{ height: 1, backgroundColor: colors.outline }} />
           <AppText variant="labelSm" color={colors.onSurfaceMuted}>
@@ -277,7 +312,13 @@ const styles = StyleSheet.create({
     borderColor: colors.coachAccent + '55',
     padding: space.lg,
     alignItems: 'center',
-    gap: 4,
+    gap: space.sm,
+  },
+  codeActions: {
+    flexDirection: 'row',
+    gap: space.sm,
+    width: '100%',
+    marginTop: space.xs,
   },
   inviteInput: {
     backgroundColor: colors.surface2,

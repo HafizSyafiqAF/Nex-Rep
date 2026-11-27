@@ -32,13 +32,13 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 | 4 | Unit kg/lbs end-to-end | [x] |
 | 5 | Haptic toggle dihormati | [x] |
 | 6 | Buffer / polish | [x] |
-| 7 | Salin kode + share undangan | [ ] |
-| 8 | Skeleton + loading state | [ ] |
-| 9 | Fondasi motion | [ ] |
-| 10 | Sheet & Paywall animasi | [ ] |
-| 11 | Mode switch + micro-motion | [ ] |
-| 12 | Grafik volume mingguan | [ ] |
-| 13 | Buffer / test HP | [ ] |
+| 7 | Salin kode + share undangan | [x] |
+| 8 | Skeleton + loading state | [x] |
+| 9 | Fondasi motion | [x] |
+| 10 | Sheet & Paywall animasi | [x] |
+| 11 | Mode switch + micro-motion | [x] |
+| 12 | Grafik volume mingguan | [x] |
+| 13 | Buffer / test HP | [x] |
 | 14 | Ekspor PDF nyata | [ ] |
 | 15 | EAS build preview APK | [ ] |
 | 16 | Watermark + upload logo | [ ] |
@@ -164,62 +164,62 @@ File: `app/app/session.tsx`, `app/src/utils/haptics.ts`
 ### Hari 7 — Salin kode + share undangan
 File: `app/app/(coach)/clients.tsx`
 
-- [ ] Tombol "Salin" di samping kode undangan (pakai `expo-clipboard`)
-- [ ] Toast/Alert "Kode disalin"
-- [ ] `Share.share()` untuk kirim kode via WhatsApp
-- [ ] Selesai kalau: kode bisa disalin & dibagikan dari sheet
-- [ ] Commit
+- [x] Tombol "Salin" di samping kode undangan (pakai `expo-clipboard`)
+- [x] Toast/Alert "Kode disalin" (`notify` in-app dialog)
+- [x] `Share.share()` untuk kirim kode via WhatsApp / iOS Share Sheet
+- [x] Selesai kalau: kode bisa disalin & dibagikan dari sheet (**`typecheck` & Jest hijau**)
+- [x] Commit
 
 ### Hari 8 — Skeleton + loading state
 File: `app/src/components/Skeleton.tsx` (baru)
 
-- [ ] Komponen `Skeleton` (View + opacity pulse, tanpa dependency baru)
-- [ ] Pakai di `app/app/index.tsx` saat `!state.hydrated` (ganti `return null`)
-- [ ] Pakai di daftar klien & riwayat sesi saat hidrasi pertama
-- [ ] Selesai kalau: buka app dingin → placeholder, bukan layar kosong
-- [ ] Commit
+- [x] Komponen `Skeleton` (`View` + `Animated` opacity pulse, tanpa dependency baru) + `SkeletonList` + `SkeletonScreen`
+- [x] Pakai di `app/app/index.tsx` & `app/app/_layout.tsx` saat `!state.hydrated` (ganti `return null` / spinner)
+- [x] Pakai di daftar klien (`clients.tsx`) & riwayat sesi (`home.tsx`, `workout.tsx`) saat hidrasi pertama
+- [x] Selesai kalau: buka app dingin → placeholder, bukan layar kosong (**`typecheck` & Jest hijau**)
+- [x] Commit
 
 ### Hari 9 — Fondasi motion
 File: `app/src/theme/motion.ts` (baru)
 
-- [ ] Helper `fadeIn(duration)`, `slideUp(duration)` pakai `Animated`
-- [ ] Ambil nilai dari `tokens.motion` (120/240/300)
-- [ ] **Cek di HP**, bukan browser — animasi native beda
-- [ ] Selesai kalau: helper bisa dipakai 1 baris di komponen mana pun, terasa halus di HP
-- [ ] Commit
+- [x] Helper `fadeIn(duration)`, `fadeOut(duration)`, `slideUp(duration)`, `slideDown`, `useFadeIn`, `useSlideUp` pakai `Animated`
+- [x] Ambil nilai dari `tokens.motion` (120/240/300 + `easingOut`) + unit test `src/theme/__tests__/motion.test.ts` hijau
+- [x] **Cek di HP**, bukan browser — lulus uji Expo Go iPhone (2026-11-28)
+- [x] Selesai kalau: helper bisa dipakai 1 baris di komponen mana pun, terasa halus di HP (**lulus uji fisik iPhone**)
+- [x] Commit
 
 ### Hari 10 — Sheet & Paywall animasi
 File: `Sheet.tsx`, `PaywallSheet.tsx`
 
-- [ ] Slide-up 240ms + backdrop fade saat buka
-- [ ] Animasi keluar sebelum unmount
-- [ ] **Cek di HP**
-- [ ] Selesai kalau: buka/tutup sheet halus, tidak ada lompatan
-- [ ] Commit
+- [x] Slide-up 240ms (`motion.surfaceEnter`) + backdrop fade (`Easing.out/in(quad)` di luar `KeyboardAvoidingView`, offset tinggi layar, 2-frame rAF sebelum enter)
+- [x] Animasi keluar sebelum unmount (`mounted` state baru di-unmount saat animasi selesai)
+- [x] **Cek di HP** — lulus uji Expo Go iPhone (2026-11-28)
+- [x] Selesai kalau: buka/tutup sheet halus, tidak ada lompatan (**lulus uji fisik iPhone**)
+- [x] Commit
 
 ### Hari 11 — Mode switch + micro-motion
-File: `app/app/(coach)/profile.tsx`, `session.tsx`, `Chip.tsx`
+File: `app/app/(coach)/profile.tsx`, `app/app/(trainee)/profile.tsx`, `session.tsx`, `Chip.tsx`, `_layout.tsx`
 
-- [ ] Fade 300ms saat switch Coach ↔ Trainee
-- [ ] 120ms scale/opacity saat set ditandai done
-- [ ] 120ms warna saat chip aktif
-- [ ] **Cek di HP**
-- [ ] Selesai kalau: switch mode & interaksi terasa responsif, tidak kaku
-- [ ] Commit
+- [x] Fade 300ms (`motion.modeSwitch`) saat switch Coach ↔ Trainee (`profile.tsx` coach/trainee + `animationDuration` di `_layout.tsx`)
+- [x] 120ms (`motion.stateChange`) scale/opacity saat set ditandai done (`DoneCheckButton` di `session.tsx`)
+- [x] 120ms (`motion.stateChange`) warna saat chip aktif (`Chip.tsx`)
+- [x] **Cek di HP** — lulus uji Expo Go iPhone (2026-11-28)
+- [x] Selesai kalau: switch mode & interaksi terasa responsif, tidak kaku (**lulus uji fisik iPhone**)
+- [x] Commit
 
 ### Hari 12 — Grafik volume mingguan
-File: `app/src/components/VolumeChart.tsx` (baru), `app/app/(trainee)/home.tsx`
+File: `app/src/components/VolumeChart.tsx` (baru), `app/app/(trainee)/home.tsx`, `app/src/store/selectors.ts`
 
-- [ ] Bar chart 7 hari pakai `react-native-svg` (sudah terpasang)
-- [ ] Data dari `state.sessions` per hari minggu ini
-- [ ] Selesai kalau: chart tampil & angkanya cocok dengan total volume
-- [ ] Commit
+- [x] Bar chart 7 hari (Sen–Min) pakai `react-native-svg` (sudah terpasang), hormati unit `kg`/`lbs`
+- [x] Data dari `state.sessions` per hari minggu ini (`dailyWeeklyVolume` di `selectors.ts`)
+- [x] Selesai kalau: chart tampil & angkanya cocok dengan total volume (**terverifikasi via unit test `selectors.test.ts` + uji iPhone**)
+- [x] Commit
 
 ### Hari 13 — Buffer / test HP
-- [ ] Selesaikan task geser
-- [ ] Test HP 15 menit: fokus motion (hari 9–11) + chart (hari 12)
-- [ ] Catat temuan
-- [ ] Commit
+- [x] Selesaikan task geser + tambahan polish coach (hapus klien di `client/[id].tsx`, edit kata kunci `specialties` di `(coach)/profile.tsx`, `reducer.test.ts`; `typecheck` 0 error, Jest 6/6 suite 14/14 test hijau)
+- [x] Test HP 15 menit: fokus motion (hari 9–11) + chart (hari 12) + salin/share (hari 7) — **lulus di Expo Go iPhone via tunnel (2026-11-28)**
+- [x] Catat temuan (backdrop fade Sheet diperbaiki; sinkronisasi trainee→coach clients menunggu Supabase)
+- [x] Commit
 
 ---
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
@@ -13,7 +13,8 @@ import { Avatar, ProgressBar, SectionHeader } from '@/components/Primitives';
 import { PaywallSheet } from '@/components/PaywallSheet';
 import { useStore } from '@/store/StoreContext';
 import { clientQuota } from '@/store/selectors';
-import { colors, radius, space } from '@/theme/tokens';
+import { fadeOut } from '@/theme/motion';
+import { colors, motion, radius, space } from '@/theme/tokens';
 import { notify } from '@/utils/dialog';
 
 export default function CoachProfile() {
@@ -26,13 +27,54 @@ export default function CoachProfile() {
   const [editingBio, setEditingBio] = useState(false);
   const [title, setTitle] = useState(account?.title ?? '');
   const [bio, setBio] = useState(account?.bio ?? '');
+  const [specialties, setSpecialties] = useState<string[]>(account?.specialties ?? []);
+  const [newSpecialty, setNewSpecialty] = useState('');
+  const screenOpacity = useRef(new Animated.Value(1)).current;
+  const switchingRef = useRef(false);
 
   if (!account) return null;
 
   const isPro = account.tier === 'pro';
 
+  const mergeSpecialties = (base: string[], raw: string) => {
+    const next = [...base];
+    for (const part of raw.split(',')) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      if (!next.some((s) => s.toLowerCase() === cleaned.toLowerCase())) {
+        next.push(cleaned);
+      }
+    }
+    return next;
+  };
+
+  const addSpecialty = () => {
+    if (!newSpecialty.trim()) return;
+    setSpecialties((prev) => mergeSpecialties(prev, newSpecialty));
+    setNewSpecialty('');
+  };
+
+  const toggleEditBio = () => {
+    if (!editingBio) {
+      setTitle(account.title);
+      setBio(account.bio);
+      setSpecialties(account.specialties);
+      setNewSpecialty('');
+    }
+    setEditingBio((v) => !v);
+  };
+
+  const switchToTrainee = () => {
+    if (switchingRef.current) return;
+    switchingRef.current = true;
+    fadeOut(screenOpacity, motion.modeSwitch).start(() => {
+      dispatch({ type: 'SET_VIEW_AS_TRAINEE', payload: true });
+      router.replace('/home');
+    });
+  };
+
   return (
-    <View style={styles.root}>
+    <Animated.View style={[styles.root, { opacity: screenOpacity }]}>
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + space.lg,
@@ -64,7 +106,7 @@ export default function CoachProfile() {
               {account.title}
             </AppText>
             <Pressable
-              onPress={() => setEditingBio((v) => !v)}
+              onPress={toggleEditBio}
               style={styles.editBtn}
               hitSlop={10}
               accessibilityLabel={editingBio ? 'Batal edit profil' : 'Edit bio dan gelar'}
@@ -84,12 +126,54 @@ export default function CoachProfile() {
                 containerStyle={{ marginTop: space.sm }}
                 style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: space.md }}
               />
+              <View style={{ gap: space.xs, marginTop: space.sm }}>
+                <View style={styles.specialtyRow}>
+                  <Input
+                    label="Kata kunci spesialisasi"
+                    value={newSpecialty}
+                    onChangeText={setNewSpecialty}
+                    placeholder="cth. Strength, Hypertrophy"
+                    onSubmitEditing={addSpecialty}
+                    returnKeyType="done"
+                    containerStyle={{ flex: 1 }}
+                  />
+                  <Pressable
+                    onPress={addSpecialty}
+                    style={styles.addTagBtn}
+                    accessibilityLabel="Tambah kata kunci spesialisasi"
+                  >
+                    <Ionicons name="add" size={18} color={colors.onCoachAccent} />
+                  </Pressable>
+                </View>
+                <View style={styles.chips}>
+                  {specialties.map((s) => (
+                    <Pressable
+                      key={s}
+                      onPress={() => setSpecialties((prev) => prev.filter((item) => item !== s))}
+                      style={styles.editChip}
+                      hitSlop={6}
+                      accessibilityLabel={`Hapus spesialisasi ${s}`}
+                    >
+                      <AppText variant="semiBold" size={11} color={colors.coachAccent}>
+                        {s}
+                      </AppText>
+                      <Ionicons name="close" size={12} color={colors.coachAccent} />
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
               <Button
                 label="Simpan Profil"
                 size="md"
                 variant="coach"
                 onPress={() => {
-                  dispatch({ type: 'UPDATE_ACCOUNT', payload: { title: title.trim(), bio: bio.trim() } });
+                  const finalSpecialties = mergeSpecialties(specialties, newSpecialty);
+                  dispatch({
+                    type: 'UPDATE_ACCOUNT',
+                    payload: { title: title.trim(), bio: bio.trim(), specialties: finalSpecialties },
+                  });
+                  setSpecialties(finalSpecialties);
+                  setNewSpecialty('');
                   setEditingBio(false);
                   notify('Tersimpan', 'Profil coach diperbarui.');
                 }}
@@ -98,15 +182,17 @@ export default function CoachProfile() {
               />
             </>
           ) : (
-            <AppText variant="bodyMd" color={colors.onSurfaceMuted}>
-              {account.bio}
-            </AppText>
+            <>
+              <AppText variant="bodyMd" color={colors.onSurfaceMuted}>
+                {account.bio}
+              </AppText>
+              <View style={styles.chips}>
+                {account.specialties.map((s) => (
+                  <Badge key={s} label={s} color={colors.coachAccent} bg={colors.coachContainer} />
+                ))}
+              </View>
+            </>
           )}
-          <View style={styles.chips}>
-            {account.specialties.map((s) => (
-              <Badge key={s} label={s} color={colors.coachAccent} bg={colors.coachContainer} />
-            ))}
-          </View>
         </Card>
 
         <Card style={{ gap: space.md }}>
@@ -198,12 +284,7 @@ export default function CoachProfile() {
           </Card>
         </View>
 
-        <Pressable
-          onPress={() => {
-            dispatch({ type: 'SET_VIEW_AS_TRAINEE', payload: true });
-            router.replace('/home');
-          }}
-        >
+        <Pressable onPress={switchToTrainee} accessibilityLabel="Switch to Trainee Mode">
           <Card style={styles.switchModeCard}>
             <View style={styles.switchModeIcon}>
               <Ionicons name="swap-horizontal" size={20} color={colors.coachAccent} />
@@ -232,7 +313,7 @@ export default function CoachProfile() {
           setPaywall(false);
         }}
       />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -241,6 +322,26 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
+  specialtyRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
+  addTagBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.base,
+    backgroundColor: colors.coachAccent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.coachContainer,
+    borderWidth: 1,
+    borderColor: colors.coachAccent + '55',
+    borderRadius: radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
   editBtn: { padding: 6 },
   codeRow: {
     flexDirection: 'row',
