@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Badge } from '@/components/Chip';
+import { Input } from '@/components/Input';
 import { Avatar, ProgressBar, SectionHeader } from '@/components/Primitives';
 import { PaywallSheet } from '@/components/PaywallSheet';
 import { useStore } from '@/store/StoreContext';
@@ -21,6 +23,9 @@ export default function CoachProfile() {
   const account = state.account;
   const quota = clientQuota(state);
   const [paywall, setPaywall] = useState(false);
+  const [editingBio, setEditingBio] = useState(false);
+  const [title, setTitle] = useState(account?.title ?? '');
+  const [bio, setBio] = useState(account?.bio ?? '');
 
   if (!account) return null;
 
@@ -54,12 +59,44 @@ export default function CoachProfile() {
         </View>
 
         <Card style={{ gap: space.sm }}>
-          <AppText variant="semiBold" size={14} color={colors.coachAccent}>
-            {account.title}
-          </AppText>
-          <AppText variant="bodyMd" color={colors.onSurfaceMuted}>
-            {account.bio}
-          </AppText>
+          <View style={styles.between}>
+            <AppText variant="semiBold" size={14} color={colors.coachAccent}>
+              {account.title}
+            </AppText>
+            <Pressable onPress={() => setEditingBio((v) => !v)} style={styles.editBtn}>
+              <Ionicons name={editingBio ? 'close' : 'pencil'} size={14} color={colors.onSurfaceMuted} />
+            </Pressable>
+          </View>
+          {editingBio ? (
+            <>
+              <Input label="Gelar / sertifikasi" value={title} onChangeText={setTitle} placeholder="cth. S&C Coach, CSCS" />
+              <Input
+                label="Bio"
+                value={bio}
+                onChangeText={setBio}
+                placeholder="Ceritakan pendekatan latihanmu"
+                multiline
+                containerStyle={{ marginTop: space.sm }}
+                style={{ minHeight: 80, textAlignVertical: 'top', paddingTop: space.md }}
+              />
+              <Button
+                label="Simpan Profil"
+                size="sm"
+                variant="coach"
+                onPress={() => {
+                  dispatch({ type: 'UPDATE_ACCOUNT', payload: { title: title.trim(), bio: bio.trim() } });
+                  setEditingBio(false);
+                  notify('Tersimpan', 'Profil coach diperbarui.');
+                }}
+                disabled={title.trim().length < 2}
+                full
+              />
+            </>
+          ) : (
+            <AppText variant="bodyMd" color={colors.onSurfaceMuted}>
+              {account.bio}
+            </AppText>
+          )}
           <View style={styles.chips}>
             {account.specialties.map((s) => (
               <Badge key={s} label={s} color={colors.coachAccent} bg={colors.coachContainer} />
@@ -74,12 +111,19 @@ export default function CoachProfile() {
             </AppText>
             <Badge label="BAGIKAN" color={colors.success} />
           </View>
-          <View style={styles.codeRow}>
+          <Pressable
+            style={styles.codeRow}
+            onPress={async () => {
+              await Clipboard.setStringAsync(account.coachCode);
+              notify('Kode disalin', `${account.coachCode} sudah ada di clipboard.`);
+            }}
+            accessibilityLabel={`Salin kode undangan ${account.coachCode}`}
+          >
             <AppText variant="monoBold" size={20} color={colors.coachAccent}>
               {account.coachCode}
             </AppText>
             <Ionicons name="copy-outline" size={18} color={colors.onSurfaceMuted} />
-          </View>
+          </Pressable>
           <AppText variant="labelSm" color={colors.onSurfaceMuted}>
             Klien memasukkan kode ini di menu My Coach untuk terhubung.
           </AppText>
@@ -192,6 +236,7 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
+  editBtn: { padding: 6 },
   codeRow: {
     flexDirection: 'row',
     alignItems: 'center',

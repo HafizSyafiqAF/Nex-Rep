@@ -95,7 +95,7 @@ export interface ProgramTemplate {
   id: string;
   name: string;
   focus: string;
-  exercises: number;
+  exercises: RoutineExercise[];
   weeks: number;
   assigned: number;
 }

@@ -33,6 +33,7 @@ export function PaywallSheet({
 }) {
   const perks = role === 'coach' ? COACH_PERKS : TRAINEE_PERKS;
   const title = role === 'coach' ? 'Pro Coach' : 'Pro Lifter';
+  const price = role === 'coach' ? 'Rp129.000' : 'Rp49.000';
 
   return (
     <Sheet visible={visible} onClose={onClose} title={`Upgrade ke ${title}`} subtitle="Buka semua fitur tanpa batas. Batalkan kapan saja.">
@@ -40,11 +41,11 @@ export function PaywallSheet({
         <View style={styles.priceBox}>
           <View style={{ gap: 2 }}>
             <AppText variant="labelSm" color={colors.onSurfaceMuted}>
-              {role === 'coach' ? 'Bulanan' : 'Bulanan'}
+              Bulanan
             </AppText>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
               <AppText variant="monoBold" size={28} color={colors.premium}>
-                Rp49.000
+                {price}
               </AppText>
               <AppText variant="labelSm" color={colors.onSurfaceMuted}>
                 /bulan

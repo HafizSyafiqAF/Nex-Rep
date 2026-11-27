@@ -1,4 +1,4 @@
-import { Exercise, ProgramTemplate, Client } from '@/types';
+import { Exercise, ProgramTemplate, Client, RoutineExercise } from '@/types';
 
 export const EXERCISES: Exercise[] = [
   { id: 'ex-bench', name: 'Barbell Bench Press', muscle: 'Chest', equipment: 'Barbell' },
@@ -35,11 +35,73 @@ export const MUSCLE_FILTERS = [
   'Core',
 ] as const;
 
+const tplExercise = (key: string, exerciseId: string, targetSets: number, targetReps: string): RoutineExercise => {
+  const ex = EXERCISES.find((e) => e.id === exerciseId)!;
+  return { id: `${key}-${exerciseId}`, exerciseId, name: ex.name, muscle: ex.muscle, targetSets, targetReps };
+};
+
 export const TEMPLATES: ProgramTemplate[] = [
-  { id: 'tpl-1', name: 'Hypertrophy Upper/Lower', focus: 'Strength', exercises: 16, weeks: 8, assigned: 5 },
-  { id: 'tpl-2', name: 'Push Pull Legs Pro', focus: 'Hypertrophy', exercises: 21, weeks: 12, assigned: 3 },
-  { id: 'tpl-3', name: 'Beginner Full Body', focus: 'Foundation', exercises: 9, weeks: 6, assigned: 4 },
-  { id: 'tpl-4', name: 'Fat Loss Conditioning', focus: 'Conditioning', exercises: 12, weeks: 4, assigned: 1 },
+  {
+    id: 'tpl-1',
+    name: 'Hypertrophy Upper/Lower',
+    focus: 'Strength',
+    weeks: 8,
+    assigned: 5,
+    exercises: [
+      tplExercise('tpl-1', 'ex-bench', 4, '6-8'),
+      tplExercise('tpl-1', 'ex-incline-db', 3, '8-10'),
+      tplExercise('tpl-1', 'ex-row', 4, '6-8'),
+      tplExercise('tpl-1', 'ex-lat-pull', 3, '10-12'),
+      tplExercise('tpl-1', 'ex-squat', 4, '5-6'),
+      tplExercise('tpl-1', 'ex-rdl', 3, '8-10'),
+      tplExercise('tpl-1', 'ex-leg-press', 3, '10-12'),
+    ],
+  },
+  {
+    id: 'tpl-2',
+    name: 'Push Pull Legs Pro',
+    focus: 'Hypertrophy',
+    weeks: 12,
+    assigned: 3,
+    exercises: [
+      tplExercise('tpl-2', 'ex-bench', 4, '5-8'),
+      tplExercise('tpl-2', 'ex-ohp', 3, '6-8'),
+      tplExercise('tpl-2', 'ex-cable-fly', 3, '12-15'),
+      tplExercise('tpl-2', 'ex-pullup', 4, '6-10'),
+      tplExercise('tpl-2', 'ex-seated-row', 3, '8-12'),
+      tplExercise('tpl-2', 'ex-squat', 4, '5-8'),
+      tplExercise('tpl-2', 'ex-leg-curl', 3, '10-15'),
+      tplExercise('tpl-2', 'ex-calf', 4, '12-20'),
+    ],
+  },
+  {
+    id: 'tpl-3',
+    name: 'Beginner Full Body',
+    focus: 'Foundation',
+    weeks: 6,
+    assigned: 4,
+    exercises: [
+      tplExercise('tpl-3', 'ex-squat', 3, '8-10'),
+      tplExercise('tpl-3', 'ex-bench', 3, '8-10'),
+      tplExercise('tpl-3', 'ex-row', 3, '8-10'),
+      tplExercise('tpl-3', 'ex-ohp', 2, '10-12'),
+      tplExercise('tpl-3', 'ex-plank', 3, '30-45s'),
+    ],
+  },
+  {
+    id: 'tpl-4',
+    name: 'Fat Loss Conditioning',
+    focus: 'Conditioning',
+    weeks: 4,
+    assigned: 1,
+    exercises: [
+      tplExercise('tpl-4', 'ex-deadlift', 3, '5-6'),
+      tplExercise('tpl-4', 'ex-lat-pull', 3, '10-12'),
+      tplExercise('tpl-4', 'ex-leg-press', 3, '12-15'),
+      tplExercise('tpl-4', 'ex-cable-crunch', 3, '15-20'),
+      tplExercise('tpl-4', 'ex-hanging-leg', 3, '8-12'),
+    ],
+  },
 ];
 
 export const CLIENTS: Client[] = [

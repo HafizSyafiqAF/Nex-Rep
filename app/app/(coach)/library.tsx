@@ -63,7 +63,7 @@ export default function LibraryScreen() {
                       {t.name}
                     </AppText>
                     <AppText variant="labelSm" color={colors.onSurfaceMuted}>
-                      {t.focus} · {t.exercises} gerakan · {t.weeks} minggu
+                      {t.focus} · {t.exercises.length} gerakan · {t.weeks} minggu
                     </AppText>
                     <Badge label={`${t.assigned} klien`} color={colors.coachAccent} bg={colors.coachContainer} />
                   </View>

@@ -23,6 +23,7 @@ export type Action =
   | { type: 'FINISH_SESSION'; payload: { session: Session; routineToSync: AppState['routines'][number] | null } }
   | { type: 'UPDATE_CLIENT'; payload: { clientId: string; patch: Partial<AppState['clients'][number]> } }
   | { type: 'ADD_CLIENT'; payload: AppState['clients'][number] }
+  | { type: 'REMOVE_CLIENT'; payload: string }
   | { type: 'SAVE_TEMPLATE'; payload: AppState['templates'][number] }
   | { type: 'RESET_ALL'; payload: AppState };
 
@@ -51,7 +52,15 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, account: action.payload.account, viewAsTrainee: false };
 
     case 'LOGOUT':
-      return { ...initialState, hydrated: true, routines: state.routines, sessions: state.sessions };
+      // Klien & template milik coach, bukan sesi login: jangan ikut dibuang.
+      return {
+        ...initialState,
+        hydrated: true,
+        routines: state.routines,
+        sessions: state.sessions,
+        clients: state.clients,
+        templates: state.templates,
+      };
 
     case 'SET_VIEW_AS_TRAINEE':
       return { ...state, viewAsTrainee: action.payload };
@@ -189,6 +198,9 @@ export function reducer(state: AppState, action: Action): AppState {
 
     case 'ADD_CLIENT':
       return { ...state, clients: [action.payload, ...state.clients] };
+
+    case 'REMOVE_CLIENT':
+      return { ...state, clients: state.clients.filter((c) => c.id !== action.payload) };
 
     case 'SAVE_TEMPLATE': {
       const exists = state.templates.some((t) => t.id === action.payload.id);

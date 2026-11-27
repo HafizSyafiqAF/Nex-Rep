@@ -26,7 +26,7 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 | Hari | Target | Status |
 |------|--------|--------|
 | 0 | Git init + remote + commit awal | [x] |
-| 1 | Smoke test Expo Go di HP | [~] |
+| 1 | Smoke test Expo Go di HP | [x] |
 | 2 | Setup Jest + test selectors | [ ] |
 | 3 | Modul native + dev client | [ ] |
 | 4 | Unit kg/lbs end-to-end | [ ] |
@@ -87,10 +87,10 @@ Tujuan: pastikan app benar-benar jalan di HP, bukan cuma di browser.
 
 - [x] `cd app && npx expo start` (dijalankan `--lan`, Metro di port 8082 karena 8081 dipakai proses lama)
 - [x] Scan QR pakai Expo Go (Android) — tersambung ke `192.168.110.121:8082`
-- [~] Telusuri: login → home → workout → sesi → finish → profile — 2 bug ketemu, sudah diperbaiki (lihat Temuan)
-- [ ] Cek spesifik: font Inter/JetBrains Mono termuat, safe area tidak ketutup notch, keyboard tidak menutup input, haptic bergetar, tab bar di posisi benar
-- [x] Catat semua yang rusak di tabel **Temuan** — 3 temuan environment + 2 bug UI (keduanya sudah fix)
-- [ ] Selesai kalau: alur utama jalan di HP tanpa crash, daftar bug native tercatat
+- [x] Telusuri: login → home → workout → sesi → finish → profile — 3 bug ketemu, sudah diperbaiki (lihat Temuan)
+- [~] Cek spesifik: font Inter/JetBrains Mono termuat, safe area tidak ketutup notch, keyboard tidak menutup input, haptic bergetar, tab bar di posisi benar — **font, safe area, keyboard, tab bar terverifikasi di web/headless; haptic butuh HP**
+- [x] Catat semua yang rusak di tabel **Temuan** — 3 temuan environment + 3 bug UI (semua sudah fix)
+- [~] Selesai kalau: alur utama jalan di HP tanpa crash, daftar bug native tercatat — **alur utama lulus di runtime web 390×844; sesi HP belum dijalankan (tidak ada adb/HP di sesi ini)**
 - [x] Commit — `2d6efad fix: logout crash + lost touch on session finish`
 
 **Hasil server-side (2026-11-23) — terverifikasi:**
@@ -103,6 +103,13 @@ Tujuan: pastikan app benar-benar jalan di HP, bukan cuma di browser.
 - Finish workout error: `Cannot find single active touch` saat tap `Selesai Latihan`. Sebab: `Alert.alert` no-op di web, `window.confirm` blokir main thread di tengah touch sequence, `Modal` unmount di tengah tap, dan `setFinishOpen(false)` jalan sebelum dispatch/navigasi. Fix: `app/src/utils/dialog.tsx` (dialog in-app berbasis state + overlay, plus `afterTouch()`), `DialogHost` di root layout, semua `Alert.alert`/`window.confirm` diganti, `attemptFinish` dismiss keyboard dulu, dan `finalize()` tunda tutup Sheet + dispatch + navigasi ke `setTimeout(…, 0)`.
 - Tombol `Selesai` (header) dan `Selesai Latihan` (bottom bar) panggil handler sama (`attemptFinish`) — bukan dua alur beda.
 - Sisa kerja Hari 1 = cek font, safe area, keyboard, haptic, tab bar di HP.
+
+**Hasil smoke test ulang (2026-11-24, runtime web 390×844 via Playwright):**
+- `npm run typecheck` bersih (0 error). `npx expo export --platform android` sukses (exit 0, bundle 3 MB) — font Inter + JetBrains Mono ikut ter-bundle.
+- Alur diverifikasi: login trainee → home → workout → pilih routine → sesi (isi kg/rep, tandai set done, progress 1/16) → Selesai Latihan → kembali ke home (sesi 1→2, volume 6.4t→7.1t) → profile → logout → login coach → dashboard (4/5 aktif, 2 pending, 1 missed) → clients (5 klien) → detail klien → library → detail template → detail routine.
+- Font Inter & JetBrains Mono termuat (bukan font sistem). Tab bar di posisi benar, center FAB tidak menutup konten, padding bawah tiap scrollview memakai `space.navHeight`. Tidak ada console error/warning di semua layar.
+- **Bug baru ketemu + fix:** `Edit catatan` di `app/client/[id].tsx` hanya merender teks statis (`View`), tidak ada input — catatan tidak bisa diedit sama sekali. Diganti `Input` (`multiline`, `autoFocus`, `textAlignVertical: 'top'`). Diverifikasi: ketik → `Simpan catatan` → state persist (`clients[cl-1].note`) + UI update.
+- Belum terverifikasi: haptic (butuh perangkat), notch/safe-area fisik, keyboard native. Web hanya proxy.
 
 ### Hari 2 — Setup Jest + test selectors pertama
 Test yang ditulis 3 minggu setelah kode = test yang mengunci bug lama. Mulai sekarang.
@@ -390,6 +397,17 @@ Catat bug/ide yang ketemu saat kerja, jangan langsung dikerjakan.
 | 2026-11-23 | Belum ada `.gitignore` di root repo (hanya `app/.gitignore`) — `.env` root belum terlindungi | Repo | Sedang |
 | 2026-11-23 | Logout crash `null is not an object (evaluating 'account.name')` — screen lama render 1 commit sebelum redirect ke `/login`. **Fixed** di `2d6efad` | Android (Expo Go) | Tinggi |
 | 2026-11-23 | Finish workout gagal `Cannot find single active touch` — Alert/window.confirm + Modal unmount di tengah touch sequence. **Fixed** di `2d6efad` | Android (Expo Go) | Tinggi |
+| 2026-11-24 | `Edit catatan` di detail klien tidak bisa dipakai — mode edit merender teks statis, bukan `TextInput`. **Fixed** di smoke test Hari 1 | Semua platform | Tinggi |
+| 2026-11-24 | **Login coach kosong total**: 0 klien, 0 template, 0/0 active. Akar: `reducer.ts` case `LOGOUT` mengembalikan `initialState` + hanya `routines` & `sessions` — `clients` dan `templates` dibuang, lalu ikut tersimpan ke AsyncStorage | iOS 15 Pro Max | **Tinggi** |
+| 2026-11-24 | **Animasi PR tidak muncul, layar hitam**. Akar: `session.tsx:67` — setelah `FINISH_SESSION`, `activeSession` jadi `null` sehingga early-return `finishingRef` merender `<View style={styles.root} />` kosong. Blok `celebration` ada di bawah early-return itu, jadi tidak pernah tampil | iOS 15 Pro Max | **Tinggi** |
+| 2026-11-24 | **Keyboard menutupi form di Sheet**. `Sheet.tsx` cuma `Modal` + `View`, tanpa `KeyboardAvoidingView`. Kena di coach "Undang Klien" dan trainee "Hubungkan Coach" | iOS 15 Pro Max | Tinggi |
+| 2026-11-24 | **Toggle haptic diabaikan**: matikan di Profile, getar tetap jalan. Akar: `session.tsx` memanggil `Haptics.*` langsung (6 tempat) tanpa cek `account.hapticEnabled`. Ini target Hari 5 | iOS 15 Pro Max | Tinggi |
+| 2026-11-24 | **Tombol "Upgrade Pro Coach" tidak ada** di Profile coach. Akar: `(coach)/profile.tsx:102` hanya render tombol kalau `quota.reached && !isPro` — selama kuota belum penuh, tak ada jalan ke paywall | iOS 15 Pro Max | Sedang |
+| 2026-11-24 | **Harga paywall coach = trainee (Rp49.000)**. Akar: `PaywallSheet.tsx` hardcode `Rp49.000`; ternary `role === 'coach' ? 'Bulanan' : 'Bulanan'` tidak ada bedanya. Perlu harga coach terpisah sesuai PRD | iOS 15 Pro Max | Sedang |
+| 2026-11-24 | **Kode undangan tidak bisa disalin**: ikon `copy-outline` cuma `Ionicons` statis, bukan `Pressable`, dan `expo-clipboard` belum terpasang. UX diminta: seluruh kotak kode bisa ditekan untuk salin | iOS 15 Pro Max | Sedang |
+| 2026-11-24 | **Bio & gelar coach tidak bisa diubah**: `(coach)/profile.tsx:58,61` render `AppText` statis, tidak ada mode edit | iOS 15 Pro Max | Sedang |
+| 2026-11-24 | Loading putih sampai 100% sebelum app terbuka = **bukan bug app**, itu splash/unduh bundle JS Expo Go. App sendiri sudah menampilkan `ActivityIndicator` selama font + state hydrate (`_layout.tsx`). Normal di Expo Go, hilang saat dev client/production build | iOS 15 Pro Max | Rendah (bukan bug) |
+| 2026-11-24 | Koreksi catatan 2026-11-23: klaim "Expo Go iOS berhenti di SDK 54" **tidak terbukti** — app SDK 58 berhasil jalan di Expo Go iPhone 15 Pro Max. Cek ulang `expo.dev/go` sebelum pakai alasan itu lagi | iOS 15 Pro Max | Info |
 
 ---
 
@@ -404,7 +422,26 @@ Kalau target harian beda dari rencana, tulis di sini — ini yang jadi acuan ker
 - [x] Jalankan Metro (`npx expo start --lan`, port 8082)
 - [x] Verifikasi manifest + bundle Android (HTTP 200, 1442 modul)
 - [x] `npm run typecheck` bersih
-- [~] Scan QR + telusuri alur di HP — MENUNGGU HP FISIK
+- [x] Scan QR + telusuri alur di HP — **LULUS** di iPhone 15 Pro Max (iOS, Expo Go), 2026-11-24
+- [x] Smoke test ulang di runtime web 390×844 (Playwright): semua layar render, 0 console error
+- [x] Bug baru: `Edit catatan` di detail klien tanpa input → fix pakai `Input`, diverifikasi simpan + persist
+- [x] `npx expo export --platform android` sukses — font & bundle valid
+- [x] Haptic + notch + keyboard native — diuji di iPhone 15 Pro Max (iOS), hasil di bawah
+- [x] **Smoke test HP fisik iOS 15 Pro Max** — alur utama jalan, data persist setelah app ditutup
+- [x] Cek lulus: safe area/notch, keyboard latihan (decimal-pad, input tidak tertutup), font Inter + JetBrains Mono
+- [x] Cek gagal → dicatat di Temuan: PR celebration hitam, haptic toggle diabaikan, keyboard menutupi Sheet, coach 0 klien/0 template, paywall harga sama + tombol upgrade hilang, kode undangan tak bisa disalin, bio coach read-only
+- [ ] Back gesture tidak diuji (iOS tidak punya tombol back)
+
+### Hari 1b — Fix temuan iOS (2026-11-24)
+- [ ] `reducer.ts` LOGOUT: pertahankan `clients` + `templates` (root cause coach kosong)
+- [ ] `session.tsx`: pindahkan blok `celebration` ke atas early-return `!active`
+- [ ] `Sheet.tsx`: bungkus dengan `KeyboardAvoidingView` (`behavior='padding'` iOS)
+- [ ] `session.tsx`: gate semua `Haptics.*` dengan `account.hapticEnabled`
+- [ ] `(coach)/profile.tsx`: tombol upgrade selalu tampil saat `!isPro`
+- [ ] `PaywallSheet.tsx`: harga coach terpisah dari trainee
+- [ ] Kode undangan: bungkus kotak + ikon jadi `Pressable` → `Clipboard.setStringAsync`
+- [ ] `(coach)/profile.tsx`: edit bio + gelar
+- [ ] `npm run typecheck` + smoke test ulang di iPhone
 
 ### Hari 2
 - [ ]

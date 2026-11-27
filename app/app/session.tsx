@@ -40,6 +40,17 @@ export default function SessionScreen() {
   const [celebration, setCelebration] = useState<PRRecord[]>([]);
   const finishingRef = useRef(false);
 
+  const hapticOn = state.account?.hapticEnabled !== false;
+  const impact = (style: Haptics.ImpactFeedbackStyle) => {
+    if (hapticOn) void Haptics.impactAsync(style);
+  };
+  const hapticNotify = (type: Haptics.NotificationFeedbackType) => {
+    if (hapticOn) void Haptics.notificationAsync(type);
+  };
+  const select = () => {
+    if (hapticOn) void Haptics.selectionAsync();
+  };
+
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -50,7 +61,7 @@ export default function SessionScreen() {
   useEffect(() => {
     if (active?.restTimerEndsAt && restRemaining <= 0) {
       dispatch({ type: 'CLEAR_REST' });
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      impact(Haptics.ImpactFeedbackStyle.Heavy);
     }
   }, [active?.restTimerEndsAt, restRemaining, dispatch]);
 
@@ -66,7 +77,30 @@ export default function SessionScreen() {
 
   if (!active) {
     if (finishingRef.current) {
-      return <View style={styles.root} />;
+      // Sesi sudah di-commit, activeSession jadi null. Overlay PR harus tetap
+      // tampil di sini — sebelumnya branch ini render View kosong (layar hitam).
+      return (
+        <View style={styles.root}>
+          {celebration.length ? (
+            <View style={styles.celebration}>
+              <View style={styles.celebrationCard}>
+                <View style={styles.trophyWrap}>
+                  <Ionicons name="trophy" size={30} color={colors.onPrimary} />
+                </View>
+                <AppText variant="headlineMd" center>
+                  Personal Record!
+                </AppText>
+                {celebration.slice(0, 3).map((pr) => (
+                  <AppText key={pr.exerciseId} variant="mono" size={13} color={colors.premium} center>
+                    {pr.exerciseName} — {pr.weight}kg × {pr.reps}
+                  </AppText>
+                ))}
+                <Badge label={`${celebration.length} PR baru`} color={colors.premium} />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      );
     }
     return (
       <View style={[styles.root, { paddingTop: insets.top + space.xl, paddingHorizontal: space.page }]}>
@@ -85,11 +119,11 @@ export default function SessionScreen() {
   const toggleSet = (exerciseId: string, set: SetLog, restSeconds: number) => {
     if (!set.done) {
       if (!set.weight || !set.reps) {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        hapticNotify(Haptics.NotificationFeedbackType.Warning);
         notify('Data belum lengkap', 'Isi beban dan repetisi sebelum menandai set selesai.');
         return;
       }
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      impact(Haptics.ImpactFeedbackStyle.Medium);
       dispatch({ type: 'TOGGLE_SET', payload: { exerciseId, setId: set.id, restSeconds } });
       dispatch({
         type: 'START_REST',
@@ -104,7 +138,7 @@ export default function SessionScreen() {
     const idx = SET_TYPES.indexOf(set.setType);
     const next = SET_TYPES[(idx + 1) % SET_TYPES.length];
     updateSet(exerciseId, set.id, { setType: next });
-    void Haptics.selectionAsync();
+    select();
   };
 
   const addSet = (exerciseId: string) => {
@@ -348,7 +382,7 @@ export default function SessionScreen() {
                         const cleaned = t.replace(/[^0-9.]/g, '');
                         updateSet(exercise.id, set.id, { weight: cleaned === '' ? null : Number(cleaned) });
                         if (Number(cleaned) > MAX_WEIGHT) {
-                          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                          impact(Haptics.ImpactFeedbackStyle.Heavy);
                         }
                       }}
                       keyboardType="decimal-pad"

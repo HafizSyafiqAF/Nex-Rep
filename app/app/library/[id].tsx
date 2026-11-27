@@ -9,8 +9,10 @@ import { Card } from '@/components/Card';
 import { Badge } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { EmptyState } from '@/components/EmptyState';
+import { ExercisePicker } from '@/components/ExercisePicker';
 import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme/tokens';
+import { RoutineExercise } from '@/types';
 import { uid } from '@/utils/format';
 
 export default function TemplateDetail() {
@@ -24,6 +26,8 @@ export default function TemplateDetail() {
   const [name, setName] = React.useState(template?.name ?? '');
   const [focus, setFocus] = React.useState(template?.focus ?? 'Strength');
   const [weeks, setWeeks] = React.useState(String(template?.weeks ?? 8));
+  const [exercises, setExercises] = React.useState<RoutineExercise[]>(template?.exercises ?? []);
+  const [pickerOpen, setPickerOpen] = React.useState(false);
 
   if (!template && !isNew) {
     return (
@@ -39,7 +43,7 @@ export default function TemplateDetail() {
       id: template?.id ?? uid('tpl'),
       name: name.trim(),
       focus,
-      exercises: template?.exercises ?? 0,
+      exercises,
       weeks: Number(weeks) || 8,
       assigned: template?.assigned ?? 0,
     };
@@ -73,7 +77,7 @@ export default function TemplateDetail() {
                   Gerakan
                 </AppText>
                 <AppText variant="monoBold" size={20}>
-                  {template.exercises}
+                  {template.exercises.length}
                 </AppText>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -99,6 +103,43 @@ export default function TemplateDetail() {
         <Input label="Nama program" value={name} onChangeText={setName} placeholder="cth. Hypertrophy Upper/Lower" />
         <Input label="Fokus" value={focus} onChangeText={setFocus} placeholder="Strength / Hypertrophy / Conditioning" />
         <Input label="Durasi (minggu)" value={weeks} onChangeText={setWeeks} keyboardType="number-pad" mono />
+
+        <Card style={{ gap: space.sm }}>
+          <View style={styles.between}>
+            <AppText variant="semiBold" size={14}>
+              Gerakan ({exercises.length})
+            </AppText>
+            <Pressable onPress={() => setPickerOpen(true)} style={styles.addBtn}>
+              <Ionicons name="add" size={16} color={colors.coachAccent} />
+              <AppText variant="semiBold" size={11} color={colors.coachAccent}>
+                Tambah
+              </AppText>
+            </Pressable>
+          </View>
+          {exercises.length ? (
+            exercises.map((ex) => (
+              <View key={ex.id} style={styles.assignRow}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <AppText variant="bodyMd">{ex.name}</AppText>
+                  <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                    {ex.targetSets} set × {ex.targetReps}
+                  </AppText>
+                </View>
+                <Pressable
+                  onPress={() => setExercises((prev) => prev.filter((e) => e.id !== ex.id))}
+                  style={styles.removeBtn}
+                  accessibilityLabel={`Hapus ${ex.name}`}
+                >
+                  <Ionicons name="close" size={16} color={colors.danger} />
+                </Pressable>
+              </View>
+            ))
+          ) : (
+            <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+              Belum ada gerakan. Tekan Tambah.
+            </AppText>
+          )}
+        </Card>
 
         <Card style={{ gap: space.sm }}>
           <AppText variant="semiBold" size={14}>
@@ -130,6 +171,25 @@ export default function TemplateDetail() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
         <Button label="Simpan Template" onPress={save} disabled={name.trim().length < 2} size="lg" variant="coach" full />
       </View>
+
+      <ExercisePicker
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onPick={(exercise) => {
+          setExercises((prev) => [
+            ...prev,
+            {
+              id: uid('te'),
+              exerciseId: exercise.id,
+              name: exercise.name,
+              muscle: exercise.muscle,
+              targetSets: 3,
+              targetReps: '8-12',
+            },
+          ]);
+          setPickerOpen(false);
+        }}
+      />
     </View>
   );
 }
@@ -148,6 +208,17 @@ const styles = StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: radius.base, alignItems: 'center', justifyContent: 'center' },
   metricsRow: { flexDirection: 'row' },
   assignRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.coachContainer,
+    borderRadius: radius.full,
+    paddingHorizontal: space.md,
+    paddingVertical: 6,
+  },
+  removeBtn: { padding: 6 },
   assignBtn: {
     backgroundColor: colors.coachContainer,
     borderRadius: radius.full,

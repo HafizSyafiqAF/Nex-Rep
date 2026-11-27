@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { Input } from '@/components/Input';
 import { Badge, StatusDot } from '@/components/Chip';
 import { Avatar, Metric, ProgressBar } from '@/components/Primitives';
 import { Sheet } from '@/components/Sheet';
@@ -112,11 +113,14 @@ export default function ClientDetailScreen() {
             </View>
             {editingNote ? (
               <>
-                <View style={styles.noteInputWrap}>
-                  <AppText variant="bodyMd" color={colors.onSurfaceMuted}>
-                    {note || client.note}
-                  </AppText>
-                </View>
+                <Input
+                  value={note}
+                  onChangeText={setNote}
+                  placeholder={client.note}
+                  multiline
+                  autoFocus
+                  style={styles.noteInput}
+                />
                 <Button label="Simpan catatan" size="md" onPress={saveNote} full />
               </>
             ) : (
@@ -275,10 +279,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   identityCard: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  noteInputWrap: {
-    backgroundColor: colors.surface2,
-    borderRadius: radius.sm,
-    padding: space.md,
+  noteInput: {
+    minHeight: 88,
+    textAlignVertical: 'top',
   },
   metricsRow: { flexDirection: 'row', alignItems: 'center' },
   vDivider: { width: 1, height: 34, backgroundColor: colors.outline, marginHorizontal: space.md },
