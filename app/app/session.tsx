@@ -13,7 +13,8 @@ import { Sheet } from '@/components/Sheet';
 import { detectPRs, computeVolume, useStore } from '@/store/StoreContext';
 import { ActiveSession, PRRecord, Routine, Session, SetLog, SetType } from '@/types';
 import { colors, fonts, radius, space } from '@/theme/tokens';
-import { formatClock, uid } from '@/utils/format';
+import { formatClock, formatVolume, formatWeight, fromDisplayWeight, toDisplayWeight, uid } from '@/utils/format';
+import { triggerImpact, triggerNotify, triggerSelection } from '@/utils/haptics';
 import { afterTouch, confirm, notify } from '@/utils/dialog';
 
 const SET_TYPES: SetType[] = ['W', '1', '2', '3', 'D', 'F'];
@@ -38,18 +39,21 @@ export default function SessionScreen() {
   const [pickerFor, setPickerFor] = useState<string | 'add' | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [celebration, setCelebration] = useState<PRRecord[]>([]);
+  const [weightDrafts, setWeightDrafts] = useState<Record<string, string>>({});
   const finishingRef = useRef(false);
 
+  const unit = state.account?.unit ?? 'kg';
   const hapticOn = state.account?.hapticEnabled !== false;
-  const impact = (style: Haptics.ImpactFeedbackStyle) => {
-    if (hapticOn) void Haptics.impactAsync(style);
-  };
-  const hapticNotify = (type: Haptics.NotificationFeedbackType) => {
-    if (hapticOn) void Haptics.notificationAsync(type);
-  };
-  const select = () => {
-    if (hapticOn) void Haptics.selectionAsync();
-  };
+  const hapticOnRef = useRef(hapticOn);
+  hapticOnRef.current = hapticOn;
+
+  const impact = (style: Haptics.ImpactFeedbackStyle) => triggerImpact(hapticOnRef.current, style);
+  const hapticNotify = (type: Haptics.NotificationFeedbackType) => triggerNotify(hapticOnRef.current, type);
+  const select = () => triggerSelection(hapticOnRef.current);
+
+  useEffect(() => {
+    setWeightDrafts({});
+  }, [unit]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -92,7 +96,7 @@ export default function SessionScreen() {
                 </AppText>
                 {celebration.slice(0, 3).map((pr) => (
                   <AppText key={pr.exerciseId} variant="mono" size={13} color={colors.premium} center>
-                    {pr.exerciseName} — {pr.weight}kg × {pr.reps}
+                    {pr.exerciseName} — {formatWeight(pr.weight, unit)} × {pr.reps}
                   </AppText>
                 ))}
                 <Badge label={`${celebration.length} PR baru`} color={colors.premium} />
@@ -238,7 +242,7 @@ export default function SessionScreen() {
       dispatch({ type: 'FINISH_SESSION', payload: { session, routineToSync } });
 
       if (session.prs.length) {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        hapticNotify(Haptics.NotificationFeedbackType.Success);
         setCelebration(session.prs);
         setTimeout(() => {
           setCelebration([]);
@@ -267,7 +271,12 @@ export default function SessionScreen() {
       {/* Sticky header */}
       <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
         <View style={styles.headerTop}>
-          <Pressable onPress={confirmCancel} style={styles.headerIcon}>
+          <Pressable
+            onPress={confirmCancel}
+            style={styles.headerIcon}
+            hitSlop={6}
+            accessibilityLabel="Batalkan sesi latihan"
+          >
             <Ionicons name="close" size={22} color={colors.onSurface} />
           </Pressable>
           <View style={{ flex: 1, gap: 1 }}>
@@ -280,7 +289,7 @@ export default function SessionScreen() {
                 {formatClock((now - active.startedAt) / 1000)}
               </AppText>
               <AppText variant="mono" size={12} color={colors.primary}>
-                {Math.round(volume)} kg
+                {formatVolume(volume, unit)} {unit}
               </AppText>
             </View>
           </View>
@@ -300,7 +309,12 @@ export default function SessionScreen() {
             <AppText variant="monoBold" size={16} color={colors.coachAccent} style={{ flex: 1 }}>
               {formatClock(restRemaining)}
             </AppText>
-            <Pressable onPress={() => dispatch({ type: 'CLEAR_REST' })} style={styles.skipBtn}>
+            <Pressable
+              onPress={() => dispatch({ type: 'CLEAR_REST' })}
+              style={styles.skipBtn}
+              hitSlop={10}
+              accessibilityLabel="Lewati rest timer"
+            >
               <AppText variant="semiBold" size={12} color={colors.onSurface}>
                 Skip
               </AppText>
@@ -320,7 +334,7 @@ export default function SessionScreen() {
             SET
           </AppText>
           <AppText variant="labelSm" color={colors.onSurfaceMuted} style={styles.colInput}>
-            KG
+            {unit.toUpperCase()}
           </AppText>
           <AppText variant="labelSm" color={colors.onSurfaceMuted} style={styles.colInput}>
             REPS
@@ -343,13 +357,19 @@ export default function SessionScreen() {
                     {exercise.muscle} · rest {exercise.restSeconds}s
                   </AppText>
                 </View>
-                <Pressable onPress={() => setPickerFor(exercise.id)} hitSlop={8} style={styles.miniBtn}>
+                <Pressable
+                  onPress={() => setPickerFor(exercise.id)}
+                  hitSlop={8}
+                  style={styles.miniBtn}
+                  accessibilityLabel={`Ganti gerakan ${exercise.name}`}
+                >
                   <Ionicons name="swap-horizontal" size={16} color={colors.onSurfaceMuted} />
                 </Pressable>
                 <Pressable
                   onPress={() => dispatch({ type: 'REMOVE_EXERCISE', payload: exercise.id })}
                   hitSlop={8}
                   style={styles.miniBtn}
+                  accessibilityLabel={`Hapus gerakan ${exercise.name}`}
                 >
                   <Ionicons name="trash-outline" size={16} color={colors.danger} />
                 </Pressable>
@@ -359,16 +379,23 @@ export default function SessionScreen() {
                 <View style={styles.typoBanner}>
                   <Ionicons name="warning" size={14} color={colors.danger} />
                   <AppText variant="labelSm" size={11} color={colors.danger} style={{ flex: 1 }}>
-                    Beban &gt; {MAX_WEIGHT} kg terdeteksi. Cek lagi input kamu.
+                    Beban &gt; {formatWeight(MAX_WEIGHT, unit)} terdeteksi. Cek lagi input kamu.
                   </AppText>
                 </View>
               ) : null}
 
               {exercise.sets.map((set, index) => {
                 const isTypo = (set.weight ?? 0) > MAX_WEIGHT;
+                const displayWeight =
+                  weightDrafts[set.id] ?? (set.weight === null ? '' : String(toDisplayWeight(set.weight, unit)));
                 return (
                   <View key={set.id} style={[styles.setRow, set.done && styles.setRowDone]}>
-                    <Pressable onPress={() => cycleSetType(exercise.id, set)} style={styles.colSet}>
+                    <Pressable
+                      onPress={() => cycleSetType(exercise.id, set)}
+                      style={styles.colSet}
+                      hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }}
+                      accessibilityLabel={`Tipe set ${index + 1}: ${set.setType}`}
+                    >
                       <View style={[styles.typeBadge, { borderColor: SET_TYPE_COLOR[set.setType] }]}>
                         <AppText variant="monoBold" size={11} color={SET_TYPE_COLOR[set.setType]}>
                           {set.setType}
@@ -377,14 +404,26 @@ export default function SessionScreen() {
                     </Pressable>
 
                     <TextInput
-                      value={set.weight === null ? '' : String(set.weight)}
+                      value={displayWeight}
                       onChangeText={(t) => {
                         const cleaned = t.replace(/[^0-9.]/g, '');
-                        updateSet(exercise.id, set.id, { weight: cleaned === '' ? null : Number(cleaned) });
-                        if (Number(cleaned) > MAX_WEIGHT) {
+                        setWeightDrafts((prev) => ({ ...prev, [set.id]: cleaned }));
+                        const parsed = cleaned === '' ? null : Number(cleaned);
+                        const weightKg =
+                          parsed === null || Number.isNaN(parsed) ? null : fromDisplayWeight(parsed, unit);
+                        updateSet(exercise.id, set.id, { weight: weightKg });
+                        if (weightKg !== null && weightKg > MAX_WEIGHT) {
                           impact(Haptics.ImpactFeedbackStyle.Heavy);
                         }
                       }}
+                      onBlur={() =>
+                        setWeightDrafts((prev) => {
+                          if (!(set.id in prev)) return prev;
+                          const next = { ...prev };
+                          delete next[set.id];
+                          return next;
+                        })
+                      }
                       keyboardType="decimal-pad"
                       placeholder="0"
                       placeholderTextColor={colors.onSurfaceMuted}
@@ -409,13 +448,20 @@ export default function SessionScreen() {
                       <Pressable
                         onPress={() => toggleSet(exercise.id, set, exercise.restSeconds)}
                         style={[styles.doneBtn, set.done && styles.doneBtnActive]}
+                        hitSlop={4}
+                        accessibilityLabel={set.done ? `Batalkan set ${index + 1}` : `Tandai set ${index + 1} selesai`}
                       >
                         <Ionicons name="checkmark" size={18} color={set.done ? '#FFFFFF' : colors.onSurfaceMuted} />
                       </Pressable>
                     </View>
 
                     {!set.done && exercise.sets.length > 1 ? (
-                      <Pressable onPress={() => removeSet(exercise.id, set.id)} hitSlop={6} style={styles.removeSet}>
+                      <Pressable
+                        onPress={() => removeSet(exercise.id, set.id)}
+                        hitSlop={14}
+                        style={styles.removeSet}
+                        accessibilityLabel={`Hapus set ${index + 1}`}
+                      >
                         <Ionicons name="close" size={13} color={colors.onSurfaceMuted} />
                       </Pressable>
                     ) : (
@@ -448,7 +494,7 @@ export default function SessionScreen() {
           </AppText>
           {doneSets === 0 ? (
             <AppText variant="labelSm" size={10} color={colors.onSurfaceMuted}>
-              Isi kg &amp; rep, lalu tap ✓
+              Isi {unit} &amp; rep, lalu tap ✓
             </AppText>
           ) : null}
         </View>

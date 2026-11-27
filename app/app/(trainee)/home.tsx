@@ -11,13 +11,14 @@ import { Avatar, Metric, ProgressBar, SectionHeader } from '@/components/Primiti
 import { useStore } from '@/store/StoreContext';
 import { weeklySummary, personalRecords } from '@/store/selectors';
 import { colors, radius, space } from '@/theme/tokens';
-import { formatShortDate, formatVolume } from '@/utils/format';
+import { formatShortDate, formatVolume, formatWeight } from '@/utils/format';
 
 export default function TraineeHome() {
   const { state, dispatch } = useStore();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const account = state.account;
+  const unit = account?.unit ?? 'kg';
 
   const summary = useMemo(() => weeklySummary(state.sessions), [state.sessions]);
   const prs = useMemo(() => personalRecords(state.sessions).slice(0, 3), [state.sessions]);
@@ -68,7 +69,7 @@ export default function TraineeHome() {
           <View style={styles.metricRow}>
             <Metric label="Sesi" value={String(summary.count)} color={colors.primary} />
             <View style={styles.vDivider} />
-            <Metric label="Volume" value={formatVolume(summary.volume)} unit="kg" />
+            <Metric label="Volume" value={formatVolume(summary.volume, unit)} unit={unit} />
             <View style={styles.vDivider} />
             <Metric label="PR Baru" value={String(summary.prCount)} color={colors.premium} />
           </View>
@@ -148,7 +149,7 @@ export default function TraineeHome() {
                     </AppText>
                   </View>
                   <AppText variant="monoBold" size={16} color={colors.premium}>
-                    {pr.weight}kg × {pr.reps}
+                    {formatWeight(pr.weight, unit)} × {pr.reps}
                   </AppText>
                 </Card>
               ))}
@@ -171,7 +172,7 @@ export default function TraineeHome() {
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 2 }}>
                   <AppText variant="monoSemiBold" size={14}>
-                    {formatVolume(s.volume)} kg
+                    {formatVolume(s.volume, unit)} {unit}
                   </AppText>
                   {s.prs.length ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>

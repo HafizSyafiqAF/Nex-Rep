@@ -55,7 +55,7 @@ export default function TemplateDetail() {
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} hitSlop={4} accessibilityLabel="Kembali">
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
         <AppText variant="semiBold" size={16} style={{ flex: 1 }}>
@@ -128,6 +128,7 @@ export default function TemplateDetail() {
                 <Pressable
                   onPress={() => setExercises((prev) => prev.filter((e) => e.id !== ex.id))}
                   style={styles.removeBtn}
+                  hitSlop={10}
                   accessibilityLabel={`Hapus ${ex.name}`}
                 >
                   <Ionicons name="close" size={16} color={colors.danger} />

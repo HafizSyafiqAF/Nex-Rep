@@ -63,7 +63,12 @@ export default function CoachProfile() {
             <AppText variant="semiBold" size={14} color={colors.coachAccent}>
               {account.title}
             </AppText>
-            <Pressable onPress={() => setEditingBio((v) => !v)} style={styles.editBtn}>
+            <Pressable
+              onPress={() => setEditingBio((v) => !v)}
+              style={styles.editBtn}
+              hitSlop={10}
+              accessibilityLabel={editingBio ? 'Batal edit profil' : 'Edit bio dan gelar'}
+            >
               <Ionicons name={editingBio ? 'close' : 'pencil'} size={14} color={colors.onSurfaceMuted} />
             </Pressable>
           </View>
@@ -81,7 +86,7 @@ export default function CoachProfile() {
               />
               <Button
                 label="Simpan Profil"
-                size="sm"
+                size="md"
                 variant="coach"
                 onPress={() => {
                   dispatch({ type: 'UPDATE_ACCOUNT', payload: { title: title.trim(), bio: bio.trim() } });
@@ -142,7 +147,7 @@ export default function CoachProfile() {
               value={quota.limit === Infinity ? 100 : (quota.used / quota.limit) * 100}
               color={quota.reached ? colors.warning : colors.coachAccent}
             />
-            {quota.reached && !isPro ? (
+            {!isPro ? (
               <Button label="Upgrade Pro Coach" variant="premium" icon="sparkles" onPress={() => setPaywall(true)} full />
             ) : null}
           </Card>

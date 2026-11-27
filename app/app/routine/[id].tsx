@@ -105,19 +105,24 @@ export default function RoutineDetailScreen() {
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} hitSlop={4} accessibilityLabel="Kembali">
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
         <AppText variant="semiBold" size={16} style={{ flex: 1 }} numberOfLines={1}>
           {isNew ? 'Smart Routine Baru' : editing ? 'Edit Routine' : existing?.name}
         </AppText>
         {!isNew ? (
-          <Pressable onPress={() => setEditing((v) => !v)} style={styles.iconBtn}>
+          <Pressable
+            onPress={() => setEditing((v) => !v)}
+            style={styles.iconBtn}
+            hitSlop={4}
+            accessibilityLabel={editing ? 'Tutup edit routine' : 'Edit routine'}
+          >
             <Ionicons name={editing ? 'close' : 'create-outline'} size={20} color={colors.onSurface} />
           </Pressable>
         ) : null}
         {existing && !editing ? (
-          <Pressable onPress={removeRoutine} style={styles.iconBtn}>
+          <Pressable onPress={removeRoutine} style={styles.iconBtn} hitSlop={4} accessibilityLabel="Hapus routine">
             <Ionicons name="trash-outline" size={20} color={colors.danger} />
           </Pressable>
         ) : null}
@@ -177,7 +182,11 @@ export default function RoutineDetailScreen() {
                     </AppText>
                   </View>
                   {editing ? (
-                    <Pressable onPress={() => setExercises((p) => p.filter((e) => e.id !== ex.id))}>
+                    <Pressable
+                      onPress={() => setExercises((p) => p.filter((e) => e.id !== ex.id))}
+                      hitSlop={14}
+                      accessibilityLabel={`Hapus ${ex.name}`}
+                    >
                       <Ionicons name="trash-outline" size={18} color={colors.danger} />
                     </Pressable>
                   ) : null}
@@ -189,13 +198,23 @@ export default function RoutineDetailScreen() {
                   </AppText>
                   {editing ? (
                     <View style={styles.stepper}>
-                      <Pressable onPress={() => adjustSets(ex.id, -1)} style={styles.stepBtn}>
+                      <Pressable
+                        onPress={() => adjustSets(ex.id, -1)}
+                        style={styles.stepBtn}
+                        hitSlop={8}
+                        accessibilityLabel={`Kurangi target set ${ex.name}`}
+                      >
                         <Ionicons name="remove" size={16} color={colors.onSurface} />
                       </Pressable>
                       <AppText variant="monoSemiBold" size={15} style={{ minWidth: 24, textAlign: 'center' }}>
                         {ex.targetSets}
                       </AppText>
-                      <Pressable onPress={() => adjustSets(ex.id, 1)} style={styles.stepBtn}>
+                      <Pressable
+                        onPress={() => adjustSets(ex.id, 1)}
+                        style={styles.stepBtn}
+                        hitSlop={8}
+                        accessibilityLabel={`Tambah target set ${ex.name}`}
+                      >
                         <Ionicons name="add" size={16} color={colors.onSurface} />
                       </Pressable>
                     </View>
@@ -205,10 +224,18 @@ export default function RoutineDetailScreen() {
 
                   {editing ? (
                     <View style={styles.reorder}>
-                      <Pressable onPress={() => move(index, -1)} hitSlop={6}>
+                      <Pressable
+                        onPress={() => move(index, -1)}
+                        hitSlop={12}
+                        accessibilityLabel={`Geser ${ex.name} ke atas`}
+                      >
                         <Ionicons name="chevron-up" size={18} color={colors.onSurfaceMuted} />
                       </Pressable>
-                      <Pressable onPress={() => move(index, 1)} hitSlop={6}>
+                      <Pressable
+                        onPress={() => move(index, 1)}
+                        hitSlop={12}
+                        accessibilityLabel={`Geser ${ex.name} ke bawah`}
+                      >
                         <Ionicons name="chevron-down" size={18} color={colors.onSurfaceMuted} />
                       </Pressable>
                     </View>

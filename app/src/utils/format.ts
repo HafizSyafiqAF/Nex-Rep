@@ -1,3 +1,7 @@
+import { Unit } from '@/types';
+
+const KG_TO_LBS = 2.2046226218;
+
 export const uid = (prefix = 'id') =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -13,9 +17,26 @@ export const formatClock = (totalSeconds: number) => {
 export const formatShortDate = (ts: number) =>
   new Date(ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 
-export const formatVolume = (kg: number) => {
-  if (kg >= 1000) return `${(kg / 1000).toFixed(1)}t`;
-  return `${Math.round(kg)}`;
+export const kgToLbs = (kg: number) => kg * KG_TO_LBS;
+
+export const toDisplayWeight = (kg: number, unit: Unit): number => {
+  if (!Number.isFinite(kg)) return 0;
+  if (unit === 'kg') return Math.round(kg * 10) / 10;
+  return Math.round(kg * KG_TO_LBS * 10) / 10;
+};
+
+export const fromDisplayWeight = (value: number, unit: Unit): number => {
+  if (!Number.isFinite(value)) return 0;
+  if (unit === 'kg') return Math.round(value * 100) / 100;
+  return Math.round((value / KG_TO_LBS) * 100) / 100;
+};
+
+export const formatWeight = (kg: number, unit: Unit): string => `${toDisplayWeight(kg, unit)} ${unit}`;
+
+export const formatVolume = (kg: number, unit: Unit = 'kg') => {
+  const value = unit === 'lbs' ? kg * KG_TO_LBS : kg;
+  if (value >= 1000) return `${(value / 1000).toFixed(1)}${unit === 'lbs' ? 'k' : 't'}`;
+  return `${Math.round(value)}`;
 };
 
 export const startOfWeek = (date = new Date()) => {
@@ -31,5 +52,3 @@ export const isThisWeek = (ts: number) => ts >= startOfWeek();
 
 export const pct = (value: number, total: number) =>
   total <= 0 ? 0 : Math.round((value / total) * 100);
-
-export const kgToLbs = (kg: number) => kg * 2.20462;

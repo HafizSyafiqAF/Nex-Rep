@@ -11,9 +11,9 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 
 ## Aturan Main
 
-1. **Target produk = aplikasi mobile.** Web cuma alat preview cepat. Bug web-only jangan jadi prioritas.
-2. **Jangan lewat 7 hari tanpa test di HP.** Minimal 15 menit, tiap akhir minggu.
-3. **Modul native dikumpulkan.** Satu kali build dev client, bukan empat kali.
+1. **Target produk = aplikasi mobile (iOS via Expo Go di Windows).** Web cuma alat preview cepat. Bug web-only jangan jadi prioritas.
+2. **Jangan lewat 7 hari tanpa test di HP (iPhone via Expo Go).** Minimal 15 menit, tiap akhir minggu.
+3. **Semua modul harus kompatibel Expo Go** (tanpa native custom code yang wajib dev client / Apple Developer account).
 4. **Test ditulis sambil kerja**, bukan marathon di akhir.
 5. **Motion wajib dinilai di HP.** Animasi browser ≠ animasi native.
 6. **Commit tiap hari selesai.** Satu hari = minimal satu commit.
@@ -27,11 +27,11 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 |------|--------|--------|
 | 0 | Git init + remote + commit awal | [x] |
 | 1 | Smoke test Expo Go di HP | [x] |
-| 2 | Setup Jest + test selectors | [ ] |
-| 3 | Modul native + dev client | [ ] |
-| 4 | Unit kg/lbs end-to-end | [ ] |
-| 5 | Haptic toggle dihormati | [ ] |
-| 6 | Buffer / polish | [ ] |
+| 2 | Setup Jest + test selectors | [x] |
+| 3 | Modul native (kompatibel Expo Go iOS) | [x] |
+| 4 | Unit kg/lbs end-to-end | [x] |
+| 5 | Haptic toggle dihormati | [x] |
+| 6 | Buffer / polish | [x] |
 | 7 | Salin kode + share undangan | [ ] |
 | 8 | Skeleton + loading state | [ ] |
 | 9 | Fondasi motion | [ ] |
@@ -114,49 +114,48 @@ Tujuan: pastikan app benar-benar jalan di HP, bukan cuma di browser.
 ### Hari 2 — Setup Jest + test selectors pertama
 Test yang ditulis 3 minggu setelah kode = test yang mengunci bug lama. Mulai sekarang.
 
-- [ ] Install `jest-expo`, `@testing-library/react-native`, `@types/jest`
-- [ ] `jest.config.js` + script `test` di `app/package.json`
-- [ ] Satu test dummy lolos
-- [ ] `app/src/store/__tests__/selectors.test.ts`: test `weeklySummary` (jumlah sesi + volume)
-- [ ] Test `routineQuota`: basic limit 3, pro unlimited
-- [ ] Selesai kalau: `npm test` hijau, ≥ 4 test
-- [ ] Commit
+- [x] Install `jest-expo`, `@testing-library/react-native`, `@types/jest` (plus `jest` + `react-test-renderer@19.3.0` agar cocok dengan `react@19.3.0`)
+- [x] `jest.config.js` + script `test` di `app/package.json` + `"types": ["jest"]` di `app/tsconfig.json`
+- [x] Satu test dummy lolos
+- [x] `app/src/store/__tests__/selectors.test.ts`: test `weeklySummary` (jumlah sesi + volume + PR, eksklusi minggu lalu)
+- [x] Test `routineQuota`: basic limit 3, pro unlimited
+- [x] Selesai kalau: `npm test` hijau, ≥ 4 test (**4 suite, 10 test hijau; `npm run typecheck` 0 error**)
+- [x] Commit
 
-### Hari 3 — Kumpulkan modul native + build dev client
-Sekali build, bukan empat kali.
+### Hari 3 — Kumpulkan modul native (kompatibel Expo Go iOS)
+Semua 5 modul didukung Expo Go iOS (Windows + iPhone tanpa Apple Developer account — tidak pakai dev client lokal).
 
-- [ ] `npx expo install expo-clipboard expo-print expo-sharing expo-image-picker expo-splash-screen`
-- [ ] Konfigurasi plugin di `app/app.json` (splash, image-picker permission)
-- [ ] Build dev client: `npx expo run:android` (butuh Android Studio / HP via USB debugging)
-- [ ] Verifikasi tiap modul bisa di-import tanpa crash
-- [ ] Selesai kalau: app jalan di HP dari dev build, bukan Expo Go lagi
-- [ ] Commit
+- [x] `npx expo install expo-clipboard expo-print expo-sharing expo-image-picker expo-splash-screen`
+- [x] Konfigurasi plugin di `app/app.json` (`expo-splash-screen` dengan `#0F1115` + `splash-icon.png`, `expo-image-picker` permission, `expo-sharing`)
+- [x] Verifikasi tiap modul bisa di-import tanpa crash (`src/__tests__/nativeModules.test.ts` hijau)
+- [x] Selesai kalau: app + modul jalan di **Expo Go iPhone** tanpa crash (**lulus uji fisik iPhone, 2026-11-27**)
+- [x] Commit
 
 ### Hari 4 — Unit kg/lbs end-to-end
-File: `app/src/utils/format.ts`, `app/app/session.tsx`, `app/app/(trainee)/home.tsx`, `app/src/store/selectors.ts`
+File: `app/src/utils/format.ts`, `app/app/session.tsx`, `app/app/(trainee)/home.tsx`, `app/app/(trainee)/workout.tsx`, `app/app/(trainee)/profile.tsx`
 
-- [ ] Helper `toDisplayWeight(kg, unit)` + `fromDisplayWeight(value, unit)` di `format.ts`
-- [ ] Test unit test untuk kedua helper (bulatkan, konversi balik tidak menggeser data)
-- [ ] Pakai `account.unit` di grid sesi — label kolom `KG` → `KG`/`LBS`
-- [ ] Konversi saat input & render; **simpan tetap dalam kg**
-- [ ] Terapkan di summary sesi, total volume home, celebration PR
-- [ ] Selesai kalau: ganti unit di profil → semua angka berubah, data lama tidak rusak, test hijau
-- [ ] Commit
+- [x] Helper `toDisplayWeight(kg, unit)` + `fromDisplayWeight(value, unit)` + `formatWeight` + `formatVolume(kg, unit)` di `format.ts`
+- [x] Test unit test untuk kedua helper (`src/utils/__tests__/format.test.ts` — bulatkan, konversi balik tidak menggeser data)
+- [x] Pakai `account.unit` di grid sesi — label kolom `KG` → `KG`/`LBS`
+- [x] Konversi saat input & render (pakai draft state saat mengetik); **simpan tetap dalam kg**
+- [x] Terapkan di summary sesi, total volume home/workout/profile, celebration PR, anti-typo banner, biometrik profil
+- [x] Selesai kalau: ganti unit di profil → semua angka berubah, data lama tidak rusak, test hijau (**`npm test` & `typecheck` hijau**)
+- [x] Commit
 
 ### Hari 5 — Haptic toggle dihormati
-File: `app/app/session.tsx`
+File: `app/app/session.tsx`, `app/src/utils/haptics.ts`
 
-- [ ] Buat helper lokal `haptic(style)` yang baca `state.account.hapticEnabled`
-- [ ] Bungkus semua `Haptics.*` dengan guard
-- [ ] Tambah haptic sukses saat PR baru terdeteksi
-- [ ] Selesai kalau: toggle off → tidak ada getar sama sekali (uji di HP)
-- [ ] Commit
+- [x] Buat helper `triggerImpact`/`triggerNotify`/`triggerSelection` di `src/utils/haptics.ts` + ref `hapticOnRef` yang baca `state.account.hapticEnabled`
+- [x] Bungkus semua `Haptics.*` dengan guard (termasuk fix line 241 yang sebelumnya bypass guard)
+- [x] Tambah haptic sukses saat PR baru terdeteksi (ter-guard + terverifikasi lewat `src/utils/__tests__/haptics.test.ts`)
+- [x] Selesai kalau: toggle off → tidak ada getar sama sekali (**lulus unit test + uji fisik iPhone, 2026-11-27**)
+- [x] Commit
 
 ### Hari 6 — Buffer / polish
-- [ ] Selesaikan task yang geser dari hari 1–5
-- [ ] Kalau tidak ada: audit `hitSlop` tombol ikon < 48px (reorder routine, skip rest timer)
-- [ ] Cek ulang di HP 15 menit
-- [ ] Commit
+- [x] Selesaikan task yang geser dari hari 1–5 (sisa Hari 1b: tombol Upgrade Pro Coach selalu tampil saat `!isPro` + fix bug TS `Button size="sm"` → `"md"` di `(coach)/profile.tsx`)
+- [x] Kalau tidak ada: audit `hitSlop` & `accessibilityLabel` tombol ikon < 48px (`session.tsx`, `routine/[id].tsx`, `library/[id].tsx`, `client/[id].tsx`, `(coach)/profile.tsx`)
+- [x] Cek ulang di HP 15 menit (**lulus smoke test Expo Go iPhone tanpa error, 2026-11-27**)
+- [x] Commit
 
 ---
 
@@ -236,8 +235,8 @@ File: `app/src/services/exportPdf.ts` (baru), `app/app/client/[id].tsx`
 - [ ] Selesai kalau: klik Ekspor → file PDF benar-benar terbuka di HP
 - [ ] Commit
 
-### Hari 15 — EAS build preview APK
-Jangan tunggu hari 26 baru tahu build release rusak.
+### Hari 15 — EAS build preview APK (opsional, cloud gratis untuk tester Android)
+Build Android APK lewat cloud EAS tidak butuh Android Studio atau akun Apple Developer (gratis). Bisa dilewati kalau belum ada tester Android.
 
 - [ ] `npm i -g eas-cli` + `eas login`
 - [ ] `eas build:configure`
@@ -335,9 +334,9 @@ File: `app/src/store/__tests__/reducer.test.ts`, `app/src/__tests__/SessionGrid.
 - [ ] Selesai kalau: reducer & alur input set tercakup, semua test hijau
 - [ ] Commit
 
-### Hari 26 — Smoke test menyeluruh web + Android
+### Hari 26 — Smoke test menyeluruh web + iPhone (Expo Go)
 - [ ] `npm run web`: telusuri semua layar, catat bug web-only (jangan langsung fix)
-- [ ] Build dev di HP: telusuri alur trainee + coach penuh
+- [ ] Expo Go di iPhone: telusuri alur trainee + coach penuh
 - [ ] Cek: haptic, safe area, keyboard, rotate, background/foreground
 - [ ] Selesai kalau: tidak ada layar blank / crash di kedua platform
 - [ ] Commit
@@ -433,15 +432,15 @@ Kalau target harian beda dari rencana, tulis di sini — ini yang jadi acuan ker
 - [ ] Back gesture tidak diuji (iOS tidak punya tombol back)
 
 ### Hari 1b — Fix temuan iOS (2026-11-24)
-- [ ] `reducer.ts` LOGOUT: pertahankan `clients` + `templates` (root cause coach kosong)
-- [ ] `session.tsx`: pindahkan blok `celebration` ke atas early-return `!active`
-- [ ] `Sheet.tsx`: bungkus dengan `KeyboardAvoidingView` (`behavior='padding'` iOS)
-- [ ] `session.tsx`: gate semua `Haptics.*` dengan `account.hapticEnabled`
-- [ ] `(coach)/profile.tsx`: tombol upgrade selalu tampil saat `!isPro`
-- [ ] `PaywallSheet.tsx`: harga coach terpisah dari trainee
-- [ ] Kode undangan: bungkus kotak + ikon jadi `Pressable` → `Clipboard.setStringAsync`
-- [ ] `(coach)/profile.tsx`: edit bio + gelar
-- [ ] `npm run typecheck` + smoke test ulang di iPhone
+- [x] `reducer.ts` LOGOUT: pertahankan `clients` + `templates` (root cause coach kosong)
+- [x] `session.tsx`: pindahkan blok `celebration` ke atas early-return `!active`
+- [x] `Sheet.tsx`: bungkus dengan `KeyboardAvoidingView` (`behavior='padding'` iOS)
+- [x] `session.tsx`: gate semua `Haptics.*` dengan `account.hapticEnabled` (termasuk PR success di Hari 5)
+- [x] `(coach)/profile.tsx`: tombol upgrade selalu tampil saat `!isPro` + fix `Button size="md"`
+- [x] `PaywallSheet.tsx`: harga coach terpisah dari trainee (`Rp129.000`)
+- [x] Kode undangan: bungkus kotak + ikon jadi `Pressable` → `Clipboard.setStringAsync`
+- [x] `(coach)/profile.tsx`: edit bio + gelar
+- [x] `npm run typecheck` + smoke test ulang di iPhone (`typecheck` 0 error, Jest 10/10 hijau, smoke test Expo Go iPhone lulus tanpa error, 2026-11-27)
 
 ### Hari 2
 - [ ]

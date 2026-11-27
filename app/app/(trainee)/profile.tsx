@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -14,7 +14,7 @@ import { Sheet } from '@/components/Sheet';
 import { useStore } from '@/store/StoreContext';
 import { totalStats } from '@/store/selectors';
 import { colors, radius, space } from '@/theme/tokens';
-import { formatVolume } from '@/utils/format';
+import { formatVolume, fromDisplayWeight, toDisplayWeight } from '@/utils/format';
 import { notify } from '@/utils/dialog';
 
 export default function TraineeProfile() {
@@ -22,19 +22,32 @@ export default function TraineeProfile() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const account = state.account;
+  const unit = account?.unit ?? 'kg';
   const stats = totalStats(state.sessions);
 
-  const [weight, setWeight] = useState(String(account?.weightKg ?? ''));
+  const [weight, setWeight] = useState(
+    account?.weightKg ? String(toDisplayWeight(account.weightKg, unit)) : '',
+  );
   const [height, setHeight] = useState(String(account?.heightCm ?? ''));
   const [paywall, setPaywall] = useState(false);
   const [coachSheet, setCoachSheet] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
 
+  useEffect(() => {
+    if (account?.weightKg) {
+      setWeight(String(toDisplayWeight(account.weightKg, unit)));
+    }
+  }, [unit, account?.weightKg]);
+
   const saveBiometrics = () => {
     if (!account) return;
+    const parsedWeight = Number(weight);
     dispatch({
       type: 'UPDATE_ACCOUNT',
-      payload: { weightKg: Number(weight) || account.weightKg, heightCm: Number(height) || account.heightCm },
+      payload: {
+        weightKg: parsedWeight > 0 ? fromDisplayWeight(parsedWeight, unit) : account.weightKg,
+        heightCm: Number(height) || account.heightCm,
+      },
     });
     notify('Tersimpan', 'Data biometrik diperbarui.');
   };
@@ -97,10 +110,10 @@ export default function TraineeProfile() {
           <View style={styles.vDivider} />
           <View style={{ alignItems: 'center', flex: 1, gap: 2 }}>
             <AppText variant="monoBold" size={20}>
-              {formatVolume(stats.volume)}
+              {formatVolume(stats.volume, unit)}
             </AppText>
             <AppText variant="labelSm" color={colors.onSurfaceMuted}>
-              Total Volume (kg)
+              Total Volume ({unit})
             </AppText>
           </View>
           <View style={styles.vDivider} />
@@ -118,7 +131,7 @@ export default function TraineeProfile() {
           <SectionHeader title="Biometrik" />
           <Card style={{ gap: space.md }}>
             <View style={{ flexDirection: 'row', gap: space.md }}>
-              <Input label="Berat (kg)" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" containerStyle={{ flex: 1 }} mono />
+              <Input label={`Berat (${unit})`} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" containerStyle={{ flex: 1 }} mono />
               <Input label="Tinggi (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" containerStyle={{ flex: 1 }} mono />
             </View>
             <View style={styles.switchRow}>

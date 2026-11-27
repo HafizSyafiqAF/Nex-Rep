@@ -14,7 +14,7 @@ import { useStore, buildSessionFromRoutine } from '@/store/StoreContext';
 import { totalStats, weeklySummary } from '@/store/selectors';
 import { Session } from '@/types';
 import { colors, radius, space } from '@/theme/tokens';
-import { formatShortDate, formatVolume, uid } from '@/utils/format';
+import { formatShortDate, formatVolume, formatWeight, uid } from '@/utils/format';
 
 export default function WorkoutScreen() {
   const { state, dispatch } = useStore();
@@ -22,6 +22,7 @@ export default function WorkoutScreen() {
   const insets = useSafeAreaInsets();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [detail, setDetail] = useState<Session | null>(null);
+  const unit = state.account?.unit ?? 'kg';
 
   const week = useMemo(() => weeklySummary(state.sessions), [state.sessions]);
   const totals = useMemo(() => totalStats(state.sessions), [state.sessions]);
@@ -100,7 +101,7 @@ export default function WorkoutScreen() {
         <Card style={styles.metricCard}>
           <Metric label="Minggu ini" value={String(week.count)} unit="sesi" color={colors.primary} />
           <View style={styles.vDivider} />
-          <Metric label="Volume minggu" value={formatVolume(week.volume)} unit="kg" />
+          <Metric label="Volume minggu" value={formatVolume(week.volume, unit)} unit={unit} />
           <View style={styles.vDivider} />
           <Metric label="Total sesi" value={String(totals.count)} />
         </Card>
@@ -132,10 +133,10 @@ export default function WorkoutScreen() {
                     </View>
                     <View style={{ alignItems: 'flex-end', gap: 2 }}>
                       <AppText variant="monoSemiBold" size={14}>
-                        {formatVolume(s.volume)}
+                        {formatVolume(s.volume, unit)}
                       </AppText>
                       <AppText variant="labelSm" size={10} color={colors.onSurfaceMuted}>
-                        kg
+                        {unit}
                       </AppText>
                     </View>
                   </Card>
@@ -178,7 +179,7 @@ export default function WorkoutScreen() {
         {detail ? (
           <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: space.md, paddingBottom: space.md }}>
             <View style={styles.detailStats}>
-              <Metric label="Volume" value={formatVolume(detail.volume)} unit="kg" />
+              <Metric label="Volume" value={formatVolume(detail.volume, unit)} unit={unit} />
               <Metric label="Durasi" value={`${Math.round((detail.finishedAt - detail.startedAt) / 60000)}`} unit="menit" />
               <Metric label="PR" value={String(detail.prs.length)} color={colors.premium} />
             </View>
@@ -196,7 +197,7 @@ export default function WorkoutScreen() {
                           Set {i + 1}
                         </AppText>
                         <AppText variant="mono" size={12} color={colors.onSurface}>
-                          {s.weight ? `${s.weight} kg` : 'BW'} × {s.reps}
+                          {s.weight ? formatWeight(s.weight, unit) : 'BW'} × {s.reps}
                         </AppText>
                       </View>
                     ))}
