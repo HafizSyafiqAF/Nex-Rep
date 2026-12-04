@@ -46,11 +46,11 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 | 18 | Library builder isi gerakan | [x] |
 | 19 | Dashboard pending review | [x] |
 | 20 | Buffer / test HP | [~] |
-| 21 | Repository layer | [ ] |
-| 22 | Migrasi state v2 | [ ] |
-| 23 | Splash & app icon | [ ] |
-| 24 | Error boundary | [ ] |
-| 25 | Test reducer + komponen sesi | [ ] |
+| 21 | Repository layer | [x] |
+| 22 | Migrasi state v2 | [x] |
+| 23 | Splash & app icon | [~] |
+| 24 | Error boundary | [x] |
+| 25 | Test reducer + komponen sesi | [x] |
 | 26 | Smoke test menyeluruh web + Android | [ ] |
 | 27 | Buffer | [ ] |
 | 28 | README + draft schema Supabase | [ ] |
@@ -289,50 +289,50 @@ File: `app/app/(coach)/dashboard.tsx`, `app/app/client/[id].tsx`
 ## Minggu 4 — Arsitektur & Kualitas
 
 ### Hari 21 — Repository layer
-File: `app/src/services/repository.ts` (baru)
+File: `app/src/services/repository.ts` (baru), `app/src/store/StoreContext.tsx`
 
-- [ ] Interface `Repo` (getState, saveState, listClients, ...)
-- [ ] Implementasi `LocalRepo` (bungkus `persist.ts`)
-- [ ] Ganti pemanggilan langsung di `StoreContext.tsx`
-- [ ] Selesai kalau: tidak ada `AsyncStorage` dipanggil di luar `services/`
-- [ ] Commit
+- [x] Interface `Repo` (`getState`, `saveState`, `clearState`, `listClients`, `listRoutines`, `listSessions`, `listTemplates`)
+- [x] Implementasi `LocalRepo` (bungkus `AsyncStorage` + `migrateState`)
+- [x] Ganti pemanggilan langsung di `StoreContext.tsx` (terima prop opsional `repo` untuk test)
+- [x] Selesai kalau: tidak ada `AsyncStorage` dipanggil di luar `services/` (**terverifikasi grep: hanya `src/services/repository.ts`**)
+- [x] Commit
 
 ### Hari 22 — Migrasi state v2
-File: `app/src/store/persist.ts`
+File: `app/src/store/persist.ts`, `app/src/services/repository.ts`
 
-- [ ] Key naik ke `nexrep.state.v2`
-- [ ] `migrate(old)` untuk data v1 (tambah field baru, buang field usang)
-- [ ] Fallback aman kalau migrasi gagal (reset ke seed, jangan crash)
-- [ ] Test migrasi: state v1 → v2 hasilnya valid
-- [ ] Selesai kalau: state lama tetap kebaca setelah perubahan tipe
-- [ ] Commit
+- [x] Key naik ke `nexrep.state.v2` (otomatis baca & migrasi `nexrep.state.v1` saat pertama kali)
+- [x] `migrateState(old)` & `migrateAccount` untuk data v1 (`logoWatermark` -> `logoUri`, template legacy, default aman)
+- [x] Fallback aman kalau migrasi gagal / JSON rusak (`return null` → reset ke seed, tidak crash)
+- [x] Test migrasi: state v1 → v2 hasilnya valid (`src/store/__tests__/persist.test.ts`, 6 test hijau)
+- [x] Selesai kalau: state lama tetap kebaca setelah perubahan tipe (`typecheck` & Jest hijau)
+- [x] Commit
 
 ### Hari 23 — Splash & app icon
-File: `app/app.json`
+File: `app/app.json`, `app/app/_layout.tsx`
 
-- [ ] Plugin `expo-splash-screen` + `splash-icon.png`
-- [ ] Set `backgroundColor` & ukuran splash
-- [ ] Cek icon & splash di build dev
-- [ ] Selesai kalau: buka app tidak ada layar putih
-- [ ] Commit
+- [x] Plugin `expo-splash-screen` + `splash-icon.png` + `icon.png` & `adaptiveIcon`
+- [x] Set `backgroundColor` (`#0F1115`) & ukuran splash (`imageWidth: 180`) + `preventAutoHideAsync`/`hideAsync` di `_layout.tsx`
+- [ ] Cek icon & splash di build dev / standalone (Expo Go menampilkan splash Expo Go sendiri)
+- [~] Selesai kalau: buka app tidak ada layar putih (**konfigurasi + `hideAsync` selesai; uji visual penuh menunggu build standalone/EAS**)
+- [x] Commit
 
 ### Hari 24 — Error boundary
-File: `app/app/_layout.tsx`
+File: `app/src/components/ErrorBoundary.tsx` (baru), `app/app/_layout.tsx`
 
-- [ ] `ErrorBoundary` global dengan tombol "Muat ulang"
-- [ ] Tangkap error render, tampilkan pesan ramah + opsi reset state
-- [ ] Selesai kalau: lempar error buatan → app tidak blank putih
-- [ ] Commit
+- [x] `ErrorBoundary` global dengan tombol "Muat ulang"
+- [x] Tangkap error render, tampilkan pesan ramah + detail error + opsi "Reset data lokal" (`localRepo.clearState()`)
+- [x] Selesai kalau: lempar error buatan → app tidak blank putih (`src/components/__tests__/ErrorBoundary.test.tsx` hijau)
+- [x] Commit
 
 ### Hari 25 — Test reducer + komponen sesi
 File: `app/src/store/__tests__/reducer.test.ts`, `app/src/__tests__/SessionGrid.test.tsx`
 
-- [ ] Test `START_SESSION` / `LOG_SET` / `FINISH_SESSION`
-- [ ] Test `UPDATE_ACCOUNT` (unit, haptic, myCoach) + `SET_TIER`
-- [ ] Render grid sesi, isi beban & reps, tekan done
-- [ ] Test anti-typo banner muncul saat > 400
-- [ ] Selesai kalau: reducer & alur input set tercakup, semua test hijau
-- [ ] Commit
+- [x] Test `START_SESSION` / `UPDATE_SET` / `TOGGLE_SET` / `FINISH_SESSION` (termasuk sync routine)
+- [x] Test `UPDATE_ACCOUNT` (unit, haptic, myCoach, specialties) + `SET_TIER` + `REMOVE_CLIENT` + `LOGOUT`
+- [x] Render grid sesi, isi beban & reps, tekan done (`0/1` → `1/1`)
+- [x] Test anti-typo banner muncul saat > 400 (`450` kg)
+- [x] Selesai kalau: reducer & alur input set tercakup, semua test hijau (**10/10 suite, 28/28 test hijau**)
+- [x] Commit
 
 ### Hari 26 — Smoke test menyeluruh web + iPhone (Expo Go)
 - [ ] `npm run web`: telusuri semua layar, catat bug web-only (jangan langsung fix)

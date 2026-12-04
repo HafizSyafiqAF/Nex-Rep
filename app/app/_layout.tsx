@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,15 +16,25 @@ import {
   JetBrainsMono_600SemiBold,
   JetBrainsMono_700Bold,
 } from '@expo-google-fonts/jetbrains-mono';
-import { StoreProvider, useStore } from '@/store/StoreContext';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SkeletonScreen } from '@/components/Skeleton';
+import { localRepo } from '@/services/repository';
+import { StoreProvider, useStore } from '@/store/StoreContext';
 import { DialogHost } from '@/utils/dialog';
 import { colors, motion } from '@/theme/tokens';
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { state } = useStore();
   const segments = useSegments();
   const router = useRouter();
+
+  useEffect(() => {
+    if (state.hydrated) {
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [state.hydrated]);
 
   useEffect(() => {
     if (!state.hydrated) return;
@@ -107,12 +118,14 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="light" />
-      <StoreProvider>
-        <RootNavigator />
-        <DialogHost />
-      </StoreProvider>
-    </SafeAreaProvider>
+    <ErrorBoundary onResetState={() => localRepo.clearState()}>
+      <SafeAreaProvider>
+        <StatusBar style="light" />
+        <StoreProvider>
+          <RootNavigator />
+          <DialogHost />
+        </StoreProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }

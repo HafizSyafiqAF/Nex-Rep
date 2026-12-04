@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
 import { AppState, Routine, Session, SessionExercise, SetLog } from '@/types';
 import { Action, initialState, reducer } from './reducer';
-import { loadState, saveState, clearState } from './persist';
+import { localRepo, Repo } from '@/services/repository';
 import { COACH_ACCOUNT, TRAINEE_ACCOUNT, seedRoutines, seedSessions } from './seedAccounts';
 import { CLIENTS, TEMPLATES } from '@/data/seed';
 
@@ -24,14 +24,23 @@ const freshState = (): AppState => ({
   templates: TEMPLATES,
 });
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
-  const hydrated = useRef(false);
+export function StoreProvider({
+  children,
+  repo = localRepo,
+  initialOverride,
+}: {
+  children: React.ReactNode;
+  repo?: Repo;
+  initialOverride?: AppState;
+}) {
+  const [state, dispatch] = useReducer(reducer, initialOverride ?? initialState);
+  const hydrated = useRef(Boolean(initialOverride?.hydrated));
 
   useEffect(() => {
+    if (initialOverride?.hydrated) return;
     let cancelled = false;
     (async () => {
-      const stored = await loadState();
+      const stored = await repo.getState();
       if (cancelled) return;
       if (stored) {
         dispatch({ type: 'HYDRATE', payload: { ...stored, hydrated: true } });
@@ -43,12 +52,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [repo, initialOverride]);
 
   useEffect(() => {
     if (!hydrated.current || !state.hydrated) return;
-    void saveState(state);
-  }, [state]);
+    void repo.saveState(state);
+  }, [state, repo]);
 
   const login = useCallback((role: 'trainee' | 'coach') => {
     dispatch({ type: 'LOGIN', payload: { account: role === 'coach' ? COACH_ACCOUNT : TRAINEE_ACCOUNT } });
@@ -59,9 +68,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resetDemo = useCallback(async () => {
-    await clearState();
+    await repo.clearState();
     dispatch({ type: 'RESET_ALL', payload: freshState() });
-  }, []);
+  }, [repo]);
 
   const value = useMemo(() => ({ state, dispatch, login, logout, resetDemo }), [state, login, logout, resetDemo]);
 
