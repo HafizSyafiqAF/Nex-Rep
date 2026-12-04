@@ -98,6 +98,7 @@ export interface ProgramTemplate {
   exercises: RoutineExercise[];
   weeks: number;
   assigned: number;
+  estimatedMinutes?: number;
 }
 
 export interface Account {
@@ -118,7 +119,7 @@ export interface Account {
   bio: string;
   specialties: string[];
   coachCode: string;
-  logoWatermark: boolean;
+  logoUri: string | null;
   clientQuota: number;
 }
 

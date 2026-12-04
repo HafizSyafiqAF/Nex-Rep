@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Animated, Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
@@ -71,6 +72,32 @@ export default function CoachProfile() {
       dispatch({ type: 'SET_VIEW_AS_TRAINEE', payload: true });
       router.replace('/home');
     });
+  };
+
+  const pickLogo = async () => {
+    if (!isPro) {
+      setPaywall(true);
+      return;
+    }
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      notify('Izin galeri diperlukan', 'Aktifkan akses foto di pengaturan HP untuk memilih logo watermark.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.5,
+      base64: true,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    const asset = result.assets[0];
+    const uri = asset.base64
+      ? `data:${asset.mimeType ?? 'image/jpeg'};base64,${asset.base64}`
+      : asset.uri;
+    dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoUri: uri } });
+    notify('Logo terpasang', 'Watermark akan muncul di header PDF hasil ekspor.');
   };
 
   return (
@@ -250,36 +277,45 @@ export default function CoachProfile() {
                 </AppText>
               </View>
               <Switch
-                value={account.logoWatermark}
+                value={Boolean(account.logoUri)}
                 onValueChange={(v) => {
                   if (!isPro) {
                     setPaywall(true);
                     return;
                   }
-                  dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoWatermark: v } });
+                  if (!v) {
+                    dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoUri: null } });
+                  } else {
+                    void pickLogo();
+                  }
                 }}
                 trackColor={{ true: colors.premium, false: colors.surface2 }}
                 thumbColor="#FFFFFF"
               />
             </View>
             <View style={styles.uploadBox}>
-              <Ionicons name="image-outline" size={22} color={colors.onSurfaceMuted} />
+              {account.logoUri ? (
+                <Image source={{ uri: account.logoUri }} style={styles.logoPreview} accessibilityLabel="Preview logo watermark" />
+              ) : (
+                <Ionicons name="image-outline" size={22} color={colors.onSurfaceMuted} />
+              )}
               <AppText variant="labelSm" color={colors.onSurfaceMuted}>
-                {account.logoWatermark ? 'logo-nexrep.png terpasang' : 'Belum ada logo diunggah'}
+                {account.logoUri ? 'Logo watermark terpasang' : 'Belum ada logo diunggah'}
               </AppText>
-              <Button
-                label={account.logoWatermark ? 'Ganti logo' : 'Upload logo'}
-                variant="secondary"
-                onPress={() => {
-                  if (!isPro) {
-                    setPaywall(true);
-                    return;
-                  }
-                  dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoWatermark: true } });
-                  notify('Logo terpasang', 'Watermark akan muncul di ekspor PDF.');
-                }}
-                style={{ marginTop: space.xs }}
-              />
+              <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
+                <Button
+                  label={account.logoUri ? 'Ganti logo' : 'Upload logo'}
+                  variant="secondary"
+                  onPress={() => void pickLogo()}
+                />
+                {account.logoUri ? (
+                  <Button
+                    label="Hapus"
+                    variant="ghost"
+                    onPress={() => dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoUri: null } })}
+                  />
+                ) : null}
+              </View>
             </View>
           </Card>
         </View>
@@ -364,6 +400,13 @@ const styles = StyleSheet.create({
     padding: space.lg,
     alignItems: 'center',
     gap: space.xs,
+  },
+  logoPreview: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.outline,
   },
   switchModeCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   switchModeIcon: {

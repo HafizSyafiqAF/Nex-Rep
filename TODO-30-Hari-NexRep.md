@@ -39,13 +39,13 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 | 11 | Mode switch + micro-motion | [x] |
 | 12 | Grafik volume mingguan | [x] |
 | 13 | Buffer / test HP | [x] |
-| 14 | Ekspor PDF nyata | [ ] |
+| 14 | Ekspor PDF nyata | [~] |
 | 15 | EAS build preview APK | [ ] |
-| 16 | Watermark + upload logo | [ ] |
-| 17 | Client detail: note & program | [ ] |
-| 18 | Library builder isi gerakan | [ ] |
-| 19 | Dashboard pending review | [ ] |
-| 20 | Buffer / test HP | [ ] |
+| 16 | Watermark + upload logo | [~] |
+| 17 | Client detail: note & program | [x] |
+| 18 | Library builder isi gerakan | [x] |
+| 19 | Dashboard pending review | [x] |
+| 20 | Buffer / test HP | [~] |
 | 21 | Repository layer | [ ] |
 | 22 | Migrasi state v2 | [ ] |
 | 23 | Splash & app icon | [ ] |
@@ -228,12 +228,12 @@ File: `app/src/components/VolumeChart.tsx` (baru), `app/app/(trainee)/home.tsx`,
 ### Hari 14 — Ekspor PDF nyata
 File: `app/src/services/exportPdf.ts` (baru), `app/app/client/[id].tsx`
 
-- [ ] HTML template laporan: nama klien, program, adherence, check-in, catatan
-- [ ] `printToFileAsync` + `Sharing.shareAsync`
-- [ ] Ganti redirect ke Profil dengan ekspor nyata
-- [ ] Tetap di balik paywall Pro
-- [ ] Selesai kalau: klik Ekspor → file PDF benar-benar terbuka di HP
-- [ ] Commit
+- [x] HTML template laporan: nama klien, program, adherence, check-in, catatan, video form check + HTML escape (`exportPdf.test.ts` hijau)
+- [x] `Print.printToFileAsync` + `Sharing.shareAsync`
+- [x] Ganti redirect ke Profil dengan ekspor nyata + state loading `Membuat...`
+- [x] Tetap di balik paywall Pro
+- [~] Selesai kalau: klik Ekspor → file PDF benar-benar terbuka di HP (**kode & unit test hijau; uji buka PDF di iPhone menunggu**)
+- [x] Commit
 
 ### Hari 15 — EAS build preview APK (opsional, cloud gratis untuk tester Android)
 Build Android APK lewat cloud EAS tidak butuh Android Studio atau akun Apple Developer (gratis). Bisa dilewati kalau belum ada tester Android.
@@ -246,41 +246,41 @@ Build Android APK lewat cloud EAS tidak butuh Android Studio atau akun Apple Dev
 - [ ] Commit
 
 ### Hari 16 — Watermark + upload logo
-File: `app/app/(coach)/profile.tsx`, `exportPdf.ts`
+File: `app/app/(coach)/profile.tsx`, `exportPdf.ts`, `types.ts`, `persist.ts`
 
-- [ ] `expo-image-picker` → simpan URI logo di state (bukan boolean)
-- [ ] Sisipkan logo ke header PDF
-- [ ] Migrasi data lama: `logoWatermark: boolean` → `logoUri: string | null`
-- [ ] Selesai kalau: logo terpilih muncul di PDF hasil ekspor
-- [ ] Commit
+- [x] `expo-image-picker` → simpan `logoUri` (data URI base64 / file URI) di state + preview thumbnail & hapus logo
+- [x] Sisipkan logo ke header PDF (dengan validasi skema URI aman di `exportPdf.ts`)
+- [x] Migrasi data lama: `logoWatermark: boolean` → `logoUri: string | null` (`migrateAccount` di `persist.ts` + `persist.test.ts` hijau)
+- [~] Selesai kalau: logo terpilih muncul di PDF hasil ekspor (**kode & test hijau; uji pilih foto + cek PDF di iPhone menunggu**)
+- [x] Commit
 
 ### Hari 17 — Client detail: note & program
 File: `app/app/client/[id].tsx`
 
-- [ ] Pinned note bisa diedit & tersimpan (`UPDATE_CLIENT`)
-- [ ] Assign Program menampilkan daftar gerakan template, bukan cuma nama
-- [ ] Selesai kalau: edit note → keluar → masuk lagi, note tetap
-- [ ] Commit
+- [x] Pinned note bisa diedit & tersimpan (`UPDATE_CLIENT`) + tombol Batal edit
+- [x] Assign Program menampilkan daftar gerakan template + estimasi durasi, bukan cuma nama
+- [x] Selesai kalau: edit note → keluar → masuk lagi, note tetap (`typecheck` & Jest hijau)
+- [x] Commit
 
 ### Hari 18 — Library builder isi gerakan
-File: `app/app/library/[id].tsx`
+File: `app/app/library/[id].tsx`, `app/app/(coach)/library.tsx`, `app/src/utils/format.ts`
 
-- [ ] Tambah/hapus gerakan di template (pakai `ExercisePicker`)
-- [ ] Simpan jumlah gerakan & estimasi durasi
-- [ ] Selesai kalau: template baru bisa dibuat lengkap dengan gerakan
-- [ ] Commit
+- [x] Tambah/hapus gerakan di template (pakai `ExercisePicker`) + atur target set `-`/`+`
+- [x] Simpan jumlah gerakan & estimasi durasi (`estimateTemplateMinutes` + `estimatedMinutes`, tampil di builder & daftar Library)
+- [x] Selesai kalau: template baru bisa dibuat lengkap dengan gerakan (`typecheck` & Jest hijau)
+- [x] Commit
 
 ### Hari 19 — Dashboard pending review
-File: `app/app/(coach)/dashboard.tsx`
+File: `app/app/(coach)/dashboard.tsx`, `app/app/client/[id].tsx`
 
-- [ ] Kartu Pending bisa diklik → daftar klien menunggu review
-- [ ] Tombol "Review" arahkan ke client detail bagian video
-- [ ] Selesai kalau: alur dashboard → review selesai tanpa bingung
-- [ ] Commit
+- [x] Kartu Pending bisa diklik → Sheet daftar klien menunggu review
+- [x] Tombol "Review" arahkan ke client detail bagian video (`focus=video` auto-scroll + highlight + tombol `Tandai Sudah Direview`)
+- [x] Selesai kalau: alur dashboard → review selesai tanpa bingung (`typecheck` & Jest hijau)
+- [x] Commit
 
 ### Hari 20 — Buffer / test HP
-- [ ] Selesaikan task geser
-- [ ] Test HP: alur coach lengkap (dashboard → klien → ekspor PDF → assign program)
+- [x] Selesaikan task geser (semua kode Hari 14 & 16–19 bersih: `typecheck` 0 error, Jest 8/8 suite 19/19 test hijau)
+- [ ] Test HP: alur coach lengkap (dashboard pending → review video → klien → upload logo → ekspor PDF → assign program → library builder)
 - [ ] Catat temuan
 - [ ] Commit
 

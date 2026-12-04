@@ -20,7 +20,7 @@ export const TRAINEE_ACCOUNT: Account = {
   bio: '',
   specialties: [],
   coachCode: '',
-  logoWatermark: false,
+  logoUri: null,
   clientQuota: 3,
 };
 
@@ -41,7 +41,7 @@ export const COACH_ACCOUNT: Account = {
   bio: 'Spesialis strength & hypertrophy untuk lifter intermediate. 6 tahun mendampingi 120+ klien.',
   specialties: ['Strength', 'Hypertrophy', 'Rehab-Friendly'],
   coachCode: 'REZA-9F2K',
-  logoWatermark: false,
+  logoUri: null,
   clientQuota: 3,
 };
 

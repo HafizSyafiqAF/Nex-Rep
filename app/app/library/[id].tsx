@@ -13,7 +13,7 @@ import { ExercisePicker } from '@/components/ExercisePicker';
 import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme/tokens';
 import { RoutineExercise } from '@/types';
-import { uid } from '@/utils/format';
+import { estimateTemplateMinutes, uid } from '@/utils/format';
 
 export default function TemplateDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,6 +37,14 @@ export default function TemplateDetail() {
     );
   }
 
+  const estimatedMinutes = estimateTemplateMinutes(exercises);
+
+  const adjustSets = (exId: string, delta: number) => {
+    setExercises((prev) =>
+      prev.map((e) => (e.id === exId ? { ...e, targetSets: Math.max(1, Math.min(10, e.targetSets + delta)) } : e)),
+    );
+  };
+
   const save = () => {
     if (name.trim().length < 2) return;
     const next = {
@@ -46,6 +54,7 @@ export default function TemplateDetail() {
       exercises,
       weeks: Number(weeks) || 8,
       assigned: template?.assigned ?? 0,
+      estimatedMinutes,
     };
     // templates live in seed data; persist through reset-safe store copy
     dispatch({ type: 'SAVE_TEMPLATE', payload: next });
@@ -77,7 +86,15 @@ export default function TemplateDetail() {
                   Gerakan
                 </AppText>
                 <AppText variant="monoBold" size={20}>
-                  {template.exercises.length}
+                  {exercises.length}
+                </AppText>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                  Estimasi
+                </AppText>
+                <AppText variant="monoBold" size={20}>
+                  ~{estimatedMinutes}m
                 </AppText>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -85,15 +102,7 @@ export default function TemplateDetail() {
                   Durasi
                 </AppText>
                 <AppText variant="monoBold" size={20}>
-                  {template.weeks}w
-                </AppText>
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="labelSm" color={colors.onSurfaceMuted}>
-                  Klien
-                </AppText>
-                <AppText variant="monoBold" size={20}>
-                  {template.assigned}
+                  {Number(weeks) || template.weeks}w
                 </AppText>
               </View>
             </View>
@@ -106,10 +115,15 @@ export default function TemplateDetail() {
 
         <Card style={{ gap: space.sm }}>
           <View style={styles.between}>
-            <AppText variant="semiBold" size={14}>
-              Gerakan ({exercises.length})
-            </AppText>
-            <Pressable onPress={() => setPickerOpen(true)} style={styles.addBtn}>
+            <View style={{ gap: 2 }}>
+              <AppText variant="semiBold" size={14}>
+                Gerakan ({exercises.length})
+              </AppText>
+              <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                Estimasi sesi ~{estimatedMinutes} menit
+              </AppText>
+            </View>
+            <Pressable onPress={() => setPickerOpen(true)} style={styles.addBtn} hitSlop={6} accessibilityLabel="Tambah gerakan ke template">
               <Ionicons name="add" size={16} color={colors.coachAccent} />
               <AppText variant="semiBold" size={11} color={colors.coachAccent}>
                 Tambah
@@ -122,8 +136,19 @@ export default function TemplateDetail() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <AppText variant="bodyMd">{ex.name}</AppText>
                   <AppText variant="labelSm" color={colors.onSurfaceMuted}>
-                    {ex.targetSets} set × {ex.targetReps}
+                    {ex.muscle} · {ex.targetSets} set × {ex.targetReps}
                   </AppText>
+                </View>
+                <View style={styles.stepper}>
+                  <Pressable onPress={() => adjustSets(ex.id, -1)} style={styles.stepBtn} hitSlop={8} accessibilityLabel={`Kurangi set ${ex.name}`}>
+                    <Ionicons name="remove" size={14} color={colors.onSurface} />
+                  </Pressable>
+                  <AppText variant="monoSemiBold" size={13} style={{ minWidth: 18, textAlign: 'center' }}>
+                    {ex.targetSets}
+                  </AppText>
+                  <Pressable onPress={() => adjustSets(ex.id, 1)} style={styles.stepBtn} hitSlop={8} accessibilityLabel={`Tambah set ${ex.name}`}>
+                    <Ionicons name="add" size={14} color={colors.onSurface} />
+                  </Pressable>
                 </View>
                 <Pressable
                   onPress={() => setExercises((prev) => prev.filter((e) => e.id !== ex.id))}
@@ -220,6 +245,22 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   removeBtn: { padding: 6 },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.surface2,
+    borderRadius: radius.sm,
+    padding: 2,
+  },
+  stepBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.sm - 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface1,
+  },
   assignBtn: {
     backgroundColor: colors.coachContainer,
     borderRadius: radius.full,

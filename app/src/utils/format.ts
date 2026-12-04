@@ -1,4 +1,4 @@
-import { Unit } from '@/types';
+import { RoutineExercise, Unit } from '@/types';
 
 const KG_TO_LBS = 2.2046226218;
 
@@ -52,3 +52,10 @@ export const isThisWeek = (ts: number) => ts >= startOfWeek();
 
 export const pct = (value: number, total: number) =>
   total <= 0 ? 0 : Math.round((value / total) * 100);
+
+/** Estimasi durasi latihan (menit): ~3 mnt/set + 2 mnt transisi per gerakan. */
+export const estimateTemplateMinutes = (exercises: Pick<RoutineExercise, 'targetSets'>[]): number => {
+  if (!exercises.length) return 0;
+  const totalSets = exercises.reduce((sum, e) => sum + Math.max(1, e.targetSets), 0);
+  return totalSets * 3 + exercises.length * 2;
+};

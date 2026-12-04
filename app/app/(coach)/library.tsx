@@ -10,6 +10,7 @@ import { Badge } from '@/components/Chip';
 import { SectionHeader } from '@/components/Primitives';
 import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme/tokens';
+import { estimateTemplateMinutes } from '@/utils/format';
 
 export default function LibraryScreen() {
   const { state } = useStore();
@@ -63,7 +64,7 @@ export default function LibraryScreen() {
                       {t.name}
                     </AppText>
                     <AppText variant="labelSm" color={colors.onSurfaceMuted}>
-                      {t.focus} · {t.exercises.length} gerakan · {t.weeks} minggu
+                      {t.focus} · {t.exercises.length} gerakan · ~{t.estimatedMinutes ?? estimateTemplateMinutes(t.exercises)} mnt · {t.weeks} minggu
                     </AppText>
                     <Badge label={`${t.assigned} klien`} color={colors.coachAccent} bg={colors.coachContainer} />
                   </View>

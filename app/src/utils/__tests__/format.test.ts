@@ -1,4 +1,4 @@
-import { formatVolume, formatWeight, fromDisplayWeight, toDisplayWeight } from '@/utils/format';
+import { estimateTemplateMinutes, formatVolume, formatWeight, fromDisplayWeight, toDisplayWeight } from '@/utils/format';
 
 describe('weight unit helpers', () => {
   it('mengembalikan kg apa adanya (dibulatkan 1 desimal) untuk unit kg', () => {
@@ -24,5 +24,10 @@ describe('weight unit helpers', () => {
     expect(formatVolume(500, 'kg')).toBe('500');
     expect(formatVolume(1000, 'lbs')).toBe('2.2k');
     expect(formatVolume(200, 'lbs')).toBe('441');
+  });
+
+  it('menghitung estimasi durasi template berdasarkan jumlah gerakan dan set', () => {
+    expect(estimateTemplateMinutes([])).toBe(0);
+    expect(estimateTemplateMinutes([{ targetSets: 4 }, { targetSets: 3 }])).toBe(25);
   });
 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,22 +12,37 @@ import { Avatar, Metric, ProgressBar } from '@/components/Primitives';
 import { Sheet } from '@/components/Sheet';
 import { EmptyState } from '@/components/EmptyState';
 import { PaywallSheet } from '@/components/PaywallSheet';
+import { exportClientReportPdf } from '@/services/exportPdf';
 import { useStore } from '@/store/StoreContext';
 import { colors, radius, space } from '@/theme/tokens';
 import { ACTIVITY_META } from '@/utils/activity';
-import { afterTouch, confirm } from '@/utils/dialog';
+import { afterTouch, confirm, notify } from '@/utils/dialog';
+import { estimateTemplateMinutes } from '@/utils/format';
 
 export default function ClientDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, focus } = useLocalSearchParams<{ id: string; focus?: string }>();
   const { state, dispatch } = useStore();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [programOpen, setProgramOpen] = React.useState(false);
   const [paywall, setPaywall] = React.useState(false);
+  const [exporting, setExporting] = React.useState(false);
   const [note, setNote] = React.useState('');
   const [editingNote, setEditingNote] = React.useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const videoYRef = useRef(0);
 
   const client = state.clients.find((c) => c.id === id);
+
+  useEffect(() => {
+    if (focus !== 'video' || !client) return;
+    const t = setTimeout(() => {
+      if (videoYRef.current > 0) {
+        scrollRef.current?.scrollTo({ y: Math.max(0, videoYRef.current - space.lg), animated: true });
+      }
+    }, 180);
+    return () => clearTimeout(t);
+  }, [focus, client]);
 
   if (!client) {
     return (
@@ -39,6 +54,38 @@ export default function ClientDetailScreen() {
 
   const meta = ACTIVITY_META[client.activity];
   const isPro = state.account?.tier === 'pro';
+
+  const handleExportPdf = async () => {
+    if (!isPro) {
+      setPaywall(true);
+      return;
+    }
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const { shared } = await exportClientReportPdf(client, state.account);
+      if (!shared) {
+        notify('PDF dibuat', 'Berbagi file tidak didukung di platform ini.');
+      }
+    } catch {
+      notify('Gagal ekspor PDF', 'Terjadi kendala saat membuat laporan PDF. Coba lagi.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const markVideoReviewed = () => {
+    if (!client.video) return;
+    if (!isPro) {
+      setPaywall(true);
+      return;
+    }
+    dispatch({
+      type: 'UPDATE_CLIENT',
+      payload: { clientId: client.id, patch: { video: { ...client.video, pendingReview: false } } },
+    });
+    notify('Review selesai', `Video ${client.name} ditandai sudah direview.`);
+  };
 
   const saveNote = () => {
     if (note.trim()) {
@@ -81,23 +128,21 @@ export default function ClientDetailScreen() {
           </View>
         </View>
         <Pressable
-          style={styles.exportBtn}
-          onPress={() => {
-            if (!isPro && state.account?.tier === 'basic') {
-              setPaywall(true);
-            } else {
-              router.push('/(coach)/profile');
-            }
-          }}
+          style={[styles.exportBtn, exporting && { opacity: 0.6 }]}
+          disabled={exporting}
+          onPress={() => void handleExportPdf()}
+          hitSlop={6}
+          accessibilityLabel="Ekspor laporan klien ke PDF"
         >
           <Ionicons name="document-text-outline" size={15} color={colors.coachAccent} />
           <AppText variant="semiBold" size={12} color={colors.coachAccent}>
-            Ekspor PDF
+            {exporting ? 'Membuat...' : 'Ekspor PDF'}
           </AppText>
         </Pressable>
       </View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingHorizontal: space.page, paddingBottom: insets.bottom + space.section, gap: space.lg, paddingTop: space.lg }}
         showsVerticalScrollIndicator={false}
       >
@@ -138,7 +183,10 @@ export default function ClientDetailScreen() {
                   autoFocus
                   style={styles.noteInput}
                 />
-                <Button label="Simpan catatan" size="md" onPress={saveNote} full />
+                <View style={{ flexDirection: 'row', gap: space.sm }}>
+                  <Button label="Batal" variant="ghost" size="md" onPress={() => setEditingNote(false)} style={{ flex: 1 }} />
+                  <Button label="Simpan catatan" size="md" onPress={saveNote} style={{ flex: 2 }} />
+                </View>
               </>
             ) : (
               <AppText variant="bodyMd">{client.note}</AppText>
@@ -184,12 +232,20 @@ export default function ClientDetailScreen() {
           </Card>
         </View>
 
-        <View>
-          <AppText variant="semiBold" size={15} style={{ marginBottom: space.sm }}>
-            Video Form Check
-          </AppText>
+        <View onLayout={(e) => { videoYRef.current = e.nativeEvent.layout.y; }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm }}>
+            <AppText variant="semiBold" size={15}>
+              Video Form Check
+            </AppText>
+            {client.video ? (
+              <Badge
+                label={client.video.pendingReview ? 'PENDING REVIEW' : 'SUDAH DIREVIEW'}
+                color={client.video.pendingReview ? colors.warning : colors.success}
+              />
+            ) : null}
+          </View>
           {client.video ? (
-            <Card style={{ gap: space.md }}>
+            <Card style={[{ gap: space.md }, focus === 'video' && { borderColor: colors.warning }]}>
               <View style={styles.videoPreview}>
                 <Ionicons name="play-circle" size={44} color={colors.onSurface} />
                 <View style={styles.videoBadge}>
@@ -214,12 +270,23 @@ export default function ClientDetailScreen() {
                   {client.video.date}
                 </AppText>
               </View>
-              <Button
-                label={isPro ? 'Beri feedback' : 'Buka dengan Pro Coach'}
-                variant={isPro ? 'coach' : 'premium'}
-                onPress={() => (isPro ? router.push('/(coach)/library') : setPaywall(true))}
-                full
-              />
+              {client.video.pendingReview ? (
+                <Button
+                  label={isPro ? 'Tandai Sudah Direview' : 'Buka dengan Pro Coach'}
+                  icon={isPro ? 'checkmark-circle-outline' : 'sparkles'}
+                  variant={isPro ? 'coach' : 'premium'}
+                  onPress={markVideoReviewed}
+                  full
+                />
+              ) : (
+                <Button
+                  label="Review Selesai"
+                  icon="checkmark-circle"
+                  variant="secondary"
+                  disabled
+                  full
+                />
+              )}
             </Card>
           ) : (
             <Card>
@@ -235,30 +302,54 @@ export default function ClientDetailScreen() {
       </ScrollView>
 
       <Sheet visible={programOpen} onClose={() => setProgramOpen(false)} title="Assign Program" subtitle={`Pilih template untuk ${client.name}`}>
-        <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: space.sm, paddingBottom: space.md }}>
-          {state.templates.map((t) => (
-            <Pressable
-              key={t.id}
-              onPress={() => {
-                dispatch({ type: 'UPDATE_CLIENT', payload: { clientId: client.id, patch: { program: t.name } } });
-                setProgramOpen(false);
-              }}
-              style={({ pressed }) => [styles.templateRow, pressed && { backgroundColor: colors.surface2 }]}
-            >
-              <View style={styles.templateIcon}>
-                <Ionicons name="albums-outline" size={18} color={colors.coachAccent} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="semiBold" size={14}>
-                  {t.name}
-                </AppText>
-                <AppText variant="labelSm" color={colors.onSurfaceMuted}>
-                  {t.focus} · {t.weeks} minggu
-                </AppText>
-              </View>
-              <Ionicons name="checkmark-circle-outline" size={22} color={colors.coachAccent} />
-            </Pressable>
-          ))}
+        <ScrollView style={{ maxHeight: 400 }} contentContainerStyle={{ gap: space.sm, paddingBottom: space.md }}>
+          {state.templates.map((t) => {
+            const est = t.estimatedMinutes ?? estimateTemplateMinutes(t.exercises);
+            return (
+              <Pressable
+                key={t.id}
+                onPress={() => {
+                  dispatch({ type: 'UPDATE_CLIENT', payload: { clientId: client.id, patch: { program: t.name } } });
+                  setProgramOpen(false);
+                }}
+                style={({ pressed }) => [styles.templateCard, pressed && { backgroundColor: colors.surface2 }]}
+              >
+                <View style={styles.templateHead}>
+                  <View style={styles.templateIcon}>
+                    <Ionicons name="albums-outline" size={18} color={colors.coachAccent} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText variant="semiBold" size={14}>
+                      {t.name}
+                    </AppText>
+                    <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                      {t.focus} · {t.exercises.length} gerakan · ~{est} mnt · {t.weeks} minggu
+                    </AppText>
+                  </View>
+                  <Ionicons name="checkmark-circle-outline" size={22} color={colors.coachAccent} />
+                </View>
+                {t.exercises.length ? (
+                  <View style={styles.templateExercises}>
+                    {t.exercises.map((ex) => (
+                      <View key={ex.id} style={styles.templateExRow}>
+                        <View style={styles.exDot} />
+                        <AppText variant="labelSm" style={{ flex: 1 }} numberOfLines={1}>
+                          {ex.name}
+                        </AppText>
+                        <AppText variant="mono" size={11} color={colors.onSurfaceMuted}>
+                          {ex.targetSets}×{ex.targetReps}
+                        </AppText>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <AppText variant="labelSm" color={colors.onSurfaceMuted}>
+                    Belum ada gerakan di template ini
+                  </AppText>
+                )}
+              </Pressable>
+            );
+          })}
         </ScrollView>
       </Sheet>
 
@@ -333,16 +424,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  templateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
+  templateCard: {
     backgroundColor: colors.surface1,
     borderWidth: 1,
     borderColor: colors.outline,
     borderRadius: radius.md,
     padding: space.md,
+    gap: space.sm,
   },
+  templateHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  templateExercises: {
+    borderTopWidth: 1,
+    borderTopColor: colors.outline,
+    paddingTop: space.sm,
+    gap: 4,
+  },
+  templateExRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  exDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.coachAccent },
   templateIcon: {
     width: 36,
     height: 36,
