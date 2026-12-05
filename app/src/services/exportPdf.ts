@@ -5,7 +5,11 @@ import { ACTIVITY_META } from '@/utils/activity';
 
 type CoachBrand = Pick<Account, 'name' | 'title' | 'logoUri'> | null;
 
-const SAFE_IMAGE_URI = /^(data:image\/[a-zA-Z0-9.+-]+;base64,|file:\/\/|https:\/\/)/;
+const SAFE_DATA_IMAGE_URI = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;
+const SAFE_EXTERNAL_IMAGE_URI = /^(file|https):\/\/[^\s"'<>]+$/;
+
+export const isSafeImageUri = (uri: string | null | undefined): uri is string =>
+  typeof uri === 'string' && (SAFE_DATA_IMAGE_URI.test(uri) || SAFE_EXTERNAL_IMAGE_URI.test(uri));
 
 const escapeHtml = (value: string) =>
   value
@@ -22,7 +26,7 @@ export function buildClientReportHtml(client: Client, coach: CoachBrand): string
     month: 'long',
     year: 'numeric',
   });
-  const logoSrc = coach?.logoUri && SAFE_IMAGE_URI.test(coach.logoUri) ? coach.logoUri : null;
+  const logoSrc = isSafeImageUri(coach?.logoUri) ? coach.logoUri : null;
   const logoHtml = logoSrc
     ? `<img src="${escapeHtml(logoSrc)}" alt="Logo Coach" style="width:48px;height:48px;border-radius:10px;object-fit:cover;border:1px solid #2D333F;" />`
     : `<div style="width:48px;height:48px;border-radius:10px;background:#3B82F6;color:#0F1115;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;">NR</div>`;

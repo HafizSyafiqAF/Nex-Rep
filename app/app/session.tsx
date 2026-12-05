@@ -76,6 +76,13 @@ export default function SessionScreen() {
   const [celebration, setCelebration] = useState<PRRecord[]>([]);
   const [weightDrafts, setWeightDrafts] = useState<Record<string, string>>({});
   const finishingRef = useRef(false);
+  const celebrateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (celebrateTimerRef.current) clearTimeout(celebrateTimerRef.current);
+    };
+  }, []);
 
   const unit = state.account?.unit ?? 'kg';
   const hapticOn = state.account?.hapticEnabled !== false;
@@ -279,7 +286,7 @@ export default function SessionScreen() {
       if (session.prs.length) {
         hapticNotify(Haptics.NotificationFeedbackType.Success);
         setCelebration(session.prs);
-        setTimeout(() => {
+        celebrateTimerRef.current = setTimeout(() => {
           setCelebration([]);
           router.replace('/(trainee)/home');
         }, 2200);
@@ -441,9 +448,11 @@ export default function SessionScreen() {
                     <TextInput
                       value={displayWeight}
                       onChangeText={(t) => {
-                        const cleaned = t.replace(/[^0-9.]/g, '');
+                        const raw = t.replace(/[^0-9.]/g, '');
+                        const parts = raw.split('.');
+                        const cleaned = parts.length > 1 ? `${parts[0]}.${parts.slice(1).join('')}` : parts[0];
                         setWeightDrafts((prev) => ({ ...prev, [set.id]: cleaned }));
-                        const parsed = cleaned === '' ? null : Number(cleaned);
+                        const parsed = cleaned === '' || cleaned === '.' ? null : Number(cleaned);
                         const weightKg =
                           parsed === null || Number.isNaN(parsed) ? null : fromDisplayWeight(parsed, unit);
                         updateSet(exercise.id, set.id, { weight: weightKg });

@@ -51,11 +51,11 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 | 23 | Splash & app icon | [~] |
 | 24 | Error boundary | [x] |
 | 25 | Test reducer + komponen sesi | [x] |
-| 26 | Smoke test menyeluruh web + Android | [ ] |
-| 27 | Buffer | [ ] |
-| 28 | README + draft schema Supabase | [ ] |
-| 29 | Draft RLS + rencana auth | [ ] |
-| 30 | Buffer akhir + demo prep | [ ] |
+| 26 | Smoke test menyeluruh web + iPhone | [~] |
+| 27 | Buffer | [x] |
+| 28 | README + draft schema Supabase | [~] |
+| 29 | Draft RLS + rencana auth | [x] |
+| 30 | Buffer akhir + demo prep | [~] |
 
 ---
 
@@ -335,16 +335,16 @@ File: `app/src/store/__tests__/reducer.test.ts`, `app/src/__tests__/SessionGrid.
 - [x] Commit
 
 ### Hari 26 — Smoke test menyeluruh web + iPhone (Expo Go)
-- [ ] `npm run web`: telusuri semua layar, catat bug web-only (jangan langsung fix)
-- [ ] Expo Go di iPhone: telusuri alur trainee + coach penuh
+- [x] `npm run web` / Playwright 390×844: telusuri semua 14 alur layar Trainee + Coach (0 console error, 0 page error, semua render normal) + `npx expo export --platform ios --platform android --platform web` sukses (iOS 3.3 MB, Android 3.3 MB, Web 20 chunk)
+- [ ] Expo Go di iPhone: telusuri alur trainee + coach penuh (PDF, upload logo, rotate, background/foreground)
 - [ ] Cek: haptic, safe area, keyboard, rotate, background/foreground
-- [ ] Selesai kalau: tidak ada layar blank / crash di kedua platform
-- [ ] Commit
+- [~] Selesai kalau: tidak ada layar blank / crash di kedua platform (**Web & production export lulus 0 error; uji fisik iPhone menunggu user**)
+- [x] Commit
 
 ### Hari 27 — Buffer
-- [ ] Selesaikan task geser
-- [ ] Rapikan commit history kalau perlu
-- [ ] Commit
+- [x] Selesaikan task geser + audit keamanan & bug penuh (fix CVE `cross-spawn`, blokir SVG XSS di `exportPdf.ts`, tambah root `.gitignore`, perketat `docs/rls.sql` anti expired-Pro bypass / TOCTOU `FOR UPDATE` / column guard `check_ins` / `role = 'coach'` di `templates` + trigger `handle_new_user`, fix double-tap `login.tsx`, validasi biometrik, anti double-dot di `session.tsx`, clamp `weeks` di `library/[id].tsx`, inisial multi-spasi di `clients.tsx`, cleanup timer di `session.tsx`)
+- [x] Rapikan commit history kalau perlu (`typecheck` 0 error, Jest 10/10 suite / 28/28 test hijau)
+- [x] Commit
 
 ---
 
@@ -353,27 +353,27 @@ File: `app/src/store/__tests__/reducer.test.ts`, `app/src/__tests__/SessionGrid.
 ### Hari 28 — README + draft schema Supabase
 File: `app/README.md` (baru), `docs/schema.sql` (baru)
 
-- [ ] README: cara run (web/Android), akun demo, struktur folder, arsitektur store
-- [ ] README: jalur migrasi ke Supabase (langkah + file yang diganti)
-- [ ] `docs/schema.sql`: profiles, clients, routines, sessions, set_logs, check_ins, templates
-- [ ] Relasi & index dasar
-- [ ] Selesai kalau: orang lain bisa run tanpa bertanya, SQL jalan di Supabase lokal tanpa error
-- [ ] Commit
+- [x] README: cara run (web/Expo Go tunnel & LAN), akun demo, struktur folder, arsitektur store
+- [x] README: jalur migrasi ke Supabase (langkah + file yang diganti)
+- [x] `docs/schema.sql`: `profiles`, `clients`, `routines`, `sessions`, `set_logs`, `check_ins`, `templates`
+- [x] Relasi, constraint, trigger `updated_at`, & index dasar
+- [~] Selesai kalau: orang lain bisa run tanpa bertanya, SQL jalan di Supabase lokal tanpa error (**semua file selesai; SQL belum diuji di instance Supabase/PostgreSQL lokal**)
+- [x] Commit
 
 ### Hari 29 — Draft RLS + rencana auth
 File: `docs/rls.sql`, `docs/auth-plan.md`
 
-- [ ] Policy: trainee hanya lihat datanya, coach hanya lihat kliennya
-- [ ] Rencana: signup, invite code claim, session refresh
-- [ ] Selesai kalau: rencana cukup detail untuk mulai implementasi
-- [ ] Commit
+- [x] Policy: trainee hanya lihat datanya, coach hanya lihat kliennya + guard anti privilege escalation `role`/`tier` + cek `has_active_pro` (expired-safe) + `FOR UPDATE` pada `claim_invite_code` + trigger `handle_new_user` + guard kolom `check_ins`
+- [x] Rencana: signup, invite code claim, session refresh, offline-first sync, Super Admin override, storage bucket policies
+- [x] Selesai kalau: rencana cukup detail untuk mulai implementasi
+- [x] Commit
 
 ### Hari 30 — Buffer akhir + demo prep
-- [ ] Selesaikan semua sisa
-- [ ] Rekam alur demo 3 menit (trainee + coach)
-- [ ] Update `TODO-NexRep.md` (audit) sesuai kondisi akhir
-- [ ] Selesai kalau: tidak ada `[ ]` menggantung di hari 0–29 kecuali yang sengaja ditunda
-- [ ] Commit
+- [x] Selesaikan semua sisa kode, test, dokumentasi, dan audit keamanan (`typecheck` 0 error, Jest 28/28 hijau, export iOS/Android/Web sukses, Playwright E2E 14/14 lulus)
+- [ ] Rekam alur demo 3 menit (trainee + coach) di HP fisik
+- [x] Update status TODO sesuai kondisi akhir (`TODO-NexRep.md` lama sudah dihapus; acuan tunggal di `TODO-30-Hari-NexRep.md`)
+- [~] Selesai kalau: tidak ada `[ ]` menggantung di hari 0–29 kecuali yang sengaja ditunda / menunggu uji perangkat fisik & Supabase
+- [x] Commit
 
 ---
 
@@ -393,7 +393,7 @@ Catat bug/ide yang ketemu saat kerja, jangan langsung dikerjakan.
 |---------|--------|----------|-----------|
 | 2026-11-23 | Node.js v20.20.2 di mesin ini di bawah minimum SDK 58 (butuh >=22.13.0). Metro tetap jalan, tapi upgrade Node dianjurkan sebelum build dev client | Windows | Tinggi |
 | 2026-11-23 | Port 8081 dipakai proses Expo lama (`start --web`) — Metro NexRep naik ke 8082. Matikan proses lama atau pakai `--port` eksplisit supaya QR tidak salah port | Windows | Sedang |
-| 2026-11-23 | Belum ada `.gitignore` di root repo (hanya `app/.gitignore`) — `.env` root belum terlindungi | Repo | Sedang |
+| 2026-11-23 | Belum ada `.gitignore` di root repo (hanya `app/.gitignore`) — `.env` root belum terlindungi. **Fixed** (root `.gitignore` ditambahkan di Hari 27) | Repo | Sedang |
 | 2026-11-23 | Logout crash `null is not an object (evaluating 'account.name')` — screen lama render 1 commit sebelum redirect ke `/login`. **Fixed** di `2d6efad` | Android (Expo Go) | Tinggi |
 | 2026-11-23 | Finish workout gagal `Cannot find single active touch` — Alert/window.confirm + Modal unmount di tengah touch sequence. **Fixed** di `2d6efad` | Android (Expo Go) | Tinggi |
 | 2026-11-24 | `Edit catatan` di detail klien tidak bisa dipakai — mode edit merender teks statis, bukan `TextInput`. **Fixed** di smoke test Hari 1 | Semua platform | Tinggi |

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,11 +17,19 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const submit = (role: 'trainee' | 'coach') => {
+    if (busy) return;
     setError('');
     setBusy(true);
-    setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       login(role);
       setBusy(false);
       router.replace(role === 'coach' ? '/dashboard' : '/home');
@@ -76,6 +84,7 @@ export default function LoginScreen() {
           <Button
             label="Masuk sebagai Coach"
             onPress={() => submit('coach')}
+            disabled={busy}
             variant="secondary"
             size="lg"
             full

@@ -45,11 +45,21 @@ export default function TraineeProfile() {
   const saveBiometrics = () => {
     if (!account) return;
     const parsedWeight = Number(weight);
+    const parsedHeight = Number(height);
+    const weightKg = parsedWeight > 0 ? fromDisplayWeight(parsedWeight, unit) : 0;
+    if (!Number.isFinite(weightKg) || weightKg < 20 || weightKg > 400) {
+      notify('Berat tidak valid', `Masukkan berat badan yang wajar (${unit}).`);
+      return;
+    }
+    if (!Number.isFinite(parsedHeight) || parsedHeight < 100 || parsedHeight > 250) {
+      notify('Tinggi tidak valid', 'Masukkan tinggi badan antara 100–250 cm.');
+      return;
+    }
     dispatch({
       type: 'UPDATE_ACCOUNT',
       payload: {
-        weightKg: parsedWeight > 0 ? fromDisplayWeight(parsedWeight, unit) : account.weightKg,
-        heightCm: Number(height) || account.heightCm,
+        weightKg,
+        heightCm: Math.round(parsedHeight),
       },
     });
     notify('Tersimpan', 'Data biometrik diperbarui.');

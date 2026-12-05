@@ -52,7 +52,7 @@ export default function TemplateDetail() {
       name: name.trim(),
       focus,
       exercises,
-      weeks: Number(weeks) || 8,
+      weeks: Math.max(1, Math.min(52, Math.round(Number(weeks)) || 8)),
       assigned: template?.assigned ?? 0,
       estimatedMinutes,
     };

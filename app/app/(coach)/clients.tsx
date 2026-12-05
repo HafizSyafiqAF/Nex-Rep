@@ -60,7 +60,8 @@ export default function ClientsScreen() {
     if (newName.trim().length < 2) return;
     const initials = newName
       .trim()
-      .split(' ')
+      .split(/\s+/)
+      .filter(Boolean)
       .map((p) => p[0])
       .slice(0, 2)
       .join('')
