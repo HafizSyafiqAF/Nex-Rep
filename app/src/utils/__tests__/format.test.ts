@@ -1,4 +1,12 @@
-import { estimateTemplateMinutes, formatVolume, formatWeight, fromDisplayWeight, toDisplayWeight } from '@/utils/format';
+import {
+  estimateTemplateMinutes,
+  formatVolume,
+  formatWeight,
+  fromDisplayWeight,
+  parseDecimalInput,
+  sanitizeDecimalInput,
+  toDisplayWeight,
+} from '@/utils/format';
 
 describe('weight unit helpers', () => {
   it('mengembalikan kg apa adanya (dibulatkan 1 desimal) untuk unit kg', () => {
@@ -29,5 +37,17 @@ describe('weight unit helpers', () => {
   it('menghitung estimasi durasi template berdasarkan jumlah gerakan dan set', () => {
     expect(estimateTemplateMinutes([])).toBe(0);
     expect(estimateTemplateMinutes([{ targetSets: 4 }, { targetSets: 3 }])).toBe(25);
+  });
+
+  it('menerima pemisah desimal koma (iOS ID) maupun titik dan 0 kg', () => {
+    expect(sanitizeDecimalInput('80,5')).toBe('80,5');
+    expect(sanitizeDecimalInput('80,')).toBe('80,');
+    expect(sanitizeDecimalInput('80,,5.2')).toBe('80,52');
+    expect(sanitizeDecimalInput('abc0')).toBe('0');
+    expect(parseDecimalInput('80,5')).toBe(80.5);
+    expect(parseDecimalInput('80.5')).toBe(80.5);
+    expect(parseDecimalInput('0')).toBe(0);
+    expect(parseDecimalInput(',')).toBeNull();
+    expect(parseDecimalInput('')).toBeNull();
   });
 });

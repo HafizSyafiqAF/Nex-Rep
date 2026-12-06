@@ -88,14 +88,17 @@ export default function CoachProfile() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.5,
+      quality: 0.3,
       base64: true,
     });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];
-    const uri = asset.base64
-      ? `data:${asset.mimeType ?? 'image/jpeg'};base64,${asset.base64}`
-      : asset.uri;
+    const allowedMime =
+      asset.mimeType && /^image\/(png|jpeg|jpg|webp)$/i.test(asset.mimeType)
+        ? asset.mimeType.toLowerCase()
+        : 'image/jpeg';
+    const cleanBase64 = asset.base64 ? asset.base64.replace(/\s+/g, '') : '';
+    const uri = cleanBase64 ? `data:${allowedMime};base64,${cleanBase64}` : asset.uri;
     dispatch({ type: 'UPDATE_ACCOUNT', payload: { logoUri: uri } });
     notify('Logo terpasang', 'Watermark akan muncul di header PDF hasil ekspor.');
   };

@@ -15,7 +15,13 @@ import { useStore } from '@/store/StoreContext';
 import { totalStats } from '@/store/selectors';
 import { fadeOut } from '@/theme/motion';
 import { colors, motion, radius, space } from '@/theme/tokens';
-import { formatVolume, fromDisplayWeight, toDisplayWeight } from '@/utils/format';
+import {
+  formatVolume,
+  fromDisplayWeight,
+  parseDecimalInput,
+  sanitizeDecimalInput,
+  toDisplayWeight,
+} from '@/utils/format';
 import { notify } from '@/utils/dialog';
 
 export default function TraineeProfile() {
@@ -44,7 +50,7 @@ export default function TraineeProfile() {
 
   const saveBiometrics = () => {
     if (!account) return;
-    const parsedWeight = Number(weight);
+    const parsedWeight = parseDecimalInput(weight) ?? 0;
     const parsedHeight = Number(height);
     const weightKg = parsedWeight > 0 ? fromDisplayWeight(parsedWeight, unit) : 0;
     if (!Number.isFinite(weightKg) || weightKg < 20 || weightKg > 400) {
@@ -153,7 +159,14 @@ export default function TraineeProfile() {
           <SectionHeader title="Biometrik" />
           <Card style={{ gap: space.md }}>
             <View style={{ flexDirection: 'row', gap: space.md }}>
-              <Input label={`Berat (${unit})`} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" containerStyle={{ flex: 1 }} mono />
+              <Input
+                label={`Berat (${unit})`}
+                value={weight}
+                onChangeText={(t) => setWeight(sanitizeDecimalInput(t))}
+                keyboardType="decimal-pad"
+                containerStyle={{ flex: 1 }}
+                mono
+              />
               <Input label="Tinggi (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" containerStyle={{ flex: 1 }} mono />
             </View>
             <View style={styles.switchRow}>

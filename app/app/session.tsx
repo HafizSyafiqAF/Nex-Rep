@@ -14,7 +14,16 @@ import { detectPRs, computeVolume, useStore } from '@/store/StoreContext';
 import { ActiveSession, PRRecord, Routine, Session, SetLog, SetType } from '@/types';
 import { easeOut } from '@/theme/motion';
 import { colors, fonts, motion, radius, space } from '@/theme/tokens';
-import { formatClock, formatVolume, formatWeight, fromDisplayWeight, toDisplayWeight, uid } from '@/utils/format';
+import {
+  formatClock,
+  formatVolume,
+  formatWeight,
+  fromDisplayWeight,
+  parseDecimalInput,
+  sanitizeDecimalInput,
+  toDisplayWeight,
+  uid,
+} from '@/utils/format';
 import { triggerImpact, triggerNotify, triggerSelection } from '@/utils/haptics';
 import { afterTouch, confirm, notify } from '@/utils/dialog';
 
@@ -164,9 +173,9 @@ export default function SessionScreen() {
 
   const toggleSet = (exerciseId: string, set: SetLog, restSeconds: number) => {
     if (!set.done) {
-      if (!set.weight || !set.reps) {
+      if (set.weight === null || set.weight < 0 || !set.reps || set.reps <= 0) {
         hapticNotify(Haptics.NotificationFeedbackType.Warning);
-        notify('Data belum lengkap', 'Isi beban dan repetisi sebelum menandai set selesai.');
+        notify('Data belum lengkap', 'Isi beban (0 untuk bodyweight) dan repetisi sebelum menandai set selesai.');
         return;
       }
       impact(Haptics.ImpactFeedbackStyle.Medium);
@@ -448,13 +457,10 @@ export default function SessionScreen() {
                     <TextInput
                       value={displayWeight}
                       onChangeText={(t) => {
-                        const raw = t.replace(/[^0-9.]/g, '');
-                        const parts = raw.split('.');
-                        const cleaned = parts.length > 1 ? `${parts[0]}.${parts.slice(1).join('')}` : parts[0];
+                        const cleaned = sanitizeDecimalInput(t);
                         setWeightDrafts((prev) => ({ ...prev, [set.id]: cleaned }));
-                        const parsed = cleaned === '' || cleaned === '.' ? null : Number(cleaned);
-                        const weightKg =
-                          parsed === null || Number.isNaN(parsed) ? null : fromDisplayWeight(parsed, unit);
+                        const parsed = parseDecimalInput(cleaned);
+                        const weightKg = parsed === null ? null : fromDisplayWeight(parsed, unit);
                         updateSet(exercise.id, set.id, { weight: weightKg });
                         if (weightKg !== null && weightKg > MAX_WEIGHT) {
                           impact(Haptics.ImpactFeedbackStyle.Heavy);

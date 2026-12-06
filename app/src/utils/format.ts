@@ -31,6 +31,28 @@ export const fromDisplayWeight = (value: number, unit: Unit): number => {
   return Math.round((value / KG_TO_LBS) * 100) / 100;
 };
 
+/** Izinkan digit dan maks 1 pemisah desimal (`.` atau `,` untuk keyboard iOS lokal ID). */
+export const sanitizeDecimalInput = (raw: string): string => {
+  let seenSep = false;
+  let out = '';
+  for (const ch of raw) {
+    if (ch >= '0' && ch <= '9') {
+      out += ch;
+    } else if ((ch === '.' || ch === ',') && !seenSep) {
+      seenSep = true;
+      out += ch;
+    }
+  }
+  return out;
+};
+
+export const parseDecimalInput = (raw: string): number | null => {
+  const normalized = sanitizeDecimalInput(raw).replace(',', '.');
+  if (normalized === '' || normalized === '.') return null;
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+};
+
 export const formatWeight = (kg: number, unit: Unit): string => `${toDisplayWeight(kg, unit)} ${unit}`;
 
 export const formatVolume = (kg: number, unit: Unit = 'kg') => {

@@ -1,3 +1,4 @@
+import { Platform, Share } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Account, Client } from '@/types';
@@ -50,6 +51,7 @@ export function buildClientReportHtml(client: Client, coach: CoachBrand): string
 <html lang="id">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
     body { margin: 0; padding: 28px; background: #FFFFFF; color: #0F1115; }
@@ -130,16 +132,77 @@ export function buildClientReportHtml(client: Client, coach: CoachBrand): string
 </html>`;
 }
 
-export async function exportClientReportPdf(client: Client, coach: CoachBrand) {
+async function renderPdfFile(client: Client, coach: CoachBrand) {
   const html = buildClientReportHtml(client, coach);
-  const { uri } = await Print.printToFileAsync({ html });
+  try {
+    return await Print.printToFileAsync({ html });
+  } catch (firstErr) {
+    console.error('[exportPdf] printToFileAsync failed:', firstErr);
+    // Coba ulang tanpa logo inline jika gambar base64 besar/bermasalah di WKWebView.
+    const fallbackHtml = coach?.logoUri
+      ? buildClientReportHtml(client, { ...coach, logoUri: null })
+      : html;
+    if (coach?.logoUri) {
+      try {
+        return await Print.printToFileAsync({ html: fallbackHtml });
+      } catch (noLogoErr) {
+        console.error('[exportPdf] printToFileAsync without logo failed:', noLogoErr);
+      }
+    }
+    if (Platform.OS === 'ios') {
+      try {
+        return await Print.printToFileAsync({ html: fallbackHtml, useMarkupFormatter: true });
+      } catch (markupErr) {
+        console.error('[exportPdf] printToFileAsync useMarkupFormatter failed:', markupErr);
+      }
+    }
+    throw firstErr;
+  }
+}
+
+export async function exportClientReportPdf(client: Client, coach: CoachBrand) {
+  const dialogTitle = `Laporan ${client.name}`;
+  let uri = '';
+  try {
+    const file = await renderPdfFile(client, coach);
+    uri = file.uri;
+  } catch (renderErr) {
+    if (Platform.OS === 'ios') {
+      // Fallback terakhir iOS: buka native Print/PDF sheet langsung di memori tanpa file cache.
+      console.error('[exportPdf] falling back to Print.printAsync:', renderErr);
+      const html = buildClientReportHtml(client, coach ? { ...coach, logoUri: null } : null);
+      try {
+        await Print.printAsync({ html });
+        return { uri: '', shared: true };
+      } catch (printErr) {
+        const msg = printErr instanceof Error ? printErr.message : String(printErr);
+        if (/did not complete|cancel/i.test(msg)) {
+          return { uri: '', shared: true };
+        }
+        throw printErr;
+      }
+    }
+    throw renderErr;
+  }
+
   const canShare = await Sharing.isAvailableAsync();
   if (canShare) {
-    await Sharing.shareAsync(uri, {
-      mimeType: 'application/pdf',
-      dialogTitle: `Laporan ${client.name}`,
-      UTI: 'com.adobe.pdf',
-    });
+    try {
+      await Sharing.shareAsync(uri, {
+        mimeType: 'application/pdf',
+        dialogTitle,
+        UTI: 'com.adobe.pdf',
+      });
+    } catch (shareErr) {
+      if (Platform.OS === 'ios') {
+        // Di Expo Go iOS, expo-sharing bisa melempar FilePermissionException pada path scoped;
+        // React Native Share.share({ url }) langsung memanggil UIActivityViewController.
+        console.error('[exportPdf] Sharing.shareAsync failed, falling back to Share.share:', shareErr);
+        await Share.share({ url: uri, title: dialogTitle });
+        return { uri, shared: true };
+      }
+      throw shareErr;
+    }
   }
   return { uri, shared: canShare };
 }

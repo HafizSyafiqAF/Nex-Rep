@@ -113,4 +113,43 @@ describe('SessionGrid', () => {
     expect(getByText(/Beban > 400 kg terdeteksi/)).toBeTruthy();
     await unmount();
   });
+
+  it('menerima desimal berkoma (keyboard iOS Indonesia) tanpa menghapus koma', async () => {
+    const { getAllByPlaceholderText, getByLabelText, getByText, unmount } = await render(
+      <StoreProvider repo={noopRepo} initialOverride={makeActiveState()}>
+        <SessionScreen />
+      </StoreProvider>,
+    );
+
+    const [weightInput, repsInput] = getAllByPlaceholderText('0');
+    await fireEvent.changeText(weightInput, '80,');
+    expect(weightInput.props.value).toBe('80,');
+
+    await fireEvent.changeText(weightInput, '80,5');
+    expect(weightInput.props.value).toBe('80,5');
+
+    await fireEvent.changeText(repsInput, '8');
+    await fireEvent.press(getByLabelText('Tandai set 1 selesai'));
+
+    expect(getByText('1/1')).toBeTruthy();
+    await unmount();
+  });
+
+  it('mengizinkan 0 kg (bodyweight) ditandai selesai tetapi tetap menolak jika beban kosong', async () => {
+    const { getAllByPlaceholderText, getByLabelText, getByText, unmount } = await render(
+      <StoreProvider repo={noopRepo} initialOverride={makeActiveState()}>
+        <SessionScreen />
+      </StoreProvider>,
+    );
+
+    const [weightInput, repsInput] = getAllByPlaceholderText('0');
+    await fireEvent.changeText(repsInput, '12');
+    await fireEvent.press(getByLabelText('Tandai set 1 selesai'));
+    expect(getByText('0/1')).toBeTruthy();
+
+    await fireEvent.changeText(weightInput, '0');
+    await fireEvent.press(getByLabelText('Tandai set 1 selesai'));
+    expect(getByText('1/1')).toBeTruthy();
+    await unmount();
+  });
 });

@@ -67,8 +67,10 @@ export default function ClientDetailScreen() {
       if (!shared) {
         notify('PDF dibuat', 'Berbagi file tidak didukung di platform ini.');
       }
-    } catch {
-      notify('Gagal ekspor PDF', 'Terjadi kendala saat membuat laporan PDF. Coba lagi.');
+    } catch (err) {
+      console.error('[exportPdf] client report failed:', err);
+      const detail = err instanceof Error && err.message ? `\n\n(${err.message})` : '';
+      notify('Gagal ekspor PDF', `Terjadi kendala saat membuat laporan PDF. Coba lagi.${detail}`);
     } finally {
       setExporting(false);
     }

@@ -39,19 +39,19 @@ Legend: `[ ]` belum · `[x]` selesai · `[~]` sebagian · `[!]` blocker
 | 11 | Mode switch + micro-motion | [x] |
 | 12 | Grafik volume mingguan | [x] |
 | 13 | Buffer / test HP | [x] |
-| 14 | Ekspor PDF nyata | [~] |
+| 14 | Ekspor PDF nyata | [x] |
 | 15 | EAS build preview APK | [ ] |
-| 16 | Watermark + upload logo | [~] |
+| 16 | Watermark + upload logo | [x] |
 | 17 | Client detail: note & program | [x] |
 | 18 | Library builder isi gerakan | [x] |
 | 19 | Dashboard pending review | [x] |
-| 20 | Buffer / test HP | [~] |
+| 20 | Buffer / test HP | [x] |
 | 21 | Repository layer | [x] |
 | 22 | Migrasi state v2 | [x] |
 | 23 | Splash & app icon | [~] |
 | 24 | Error boundary | [x] |
 | 25 | Test reducer + komponen sesi | [x] |
-| 26 | Smoke test menyeluruh web + iPhone | [~] |
+| 26 | Smoke test menyeluruh web + iPhone | [x] |
 | 27 | Buffer | [x] |
 | 28 | README + draft schema Supabase | [~] |
 | 29 | Draft RLS + rencana auth | [x] |
@@ -232,7 +232,7 @@ File: `app/src/services/exportPdf.ts` (baru), `app/app/client/[id].tsx`
 - [x] `Print.printToFileAsync` + `Sharing.shareAsync`
 - [x] Ganti redirect ke Profil dengan ekspor nyata + state loading `Membuat...`
 - [x] Tetap di balik paywall Pro
-- [~] Selesai kalau: klik Ekspor → file PDF benar-benar terbuka di HP (**kode & unit test hijau; uji buka PDF di iPhone menunggu**)
+- [x] Selesai kalau: klik Ekspor → file PDF benar-benar terbuka di HP (**lulus uji fisik iPhone Expo Go 2026-12-06 setelah fix viewport + fallback iOS `Share.share`/`Print.printAsync`; `exportPdf.test.ts` hijau**)
 - [x] Commit
 
 ### Hari 15 — EAS build preview APK (opsional, cloud gratis untuk tester Android)
@@ -251,7 +251,7 @@ File: `app/app/(coach)/profile.tsx`, `exportPdf.ts`, `types.ts`, `persist.ts`
 - [x] `expo-image-picker` → simpan `logoUri` (data URI base64 / file URI) di state + preview thumbnail & hapus logo
 - [x] Sisipkan logo ke header PDF (dengan validasi skema URI aman di `exportPdf.ts`)
 - [x] Migrasi data lama: `logoWatermark: boolean` → `logoUri: string | null` (`migrateAccount` di `persist.ts` + `persist.test.ts` hijau)
-- [~] Selesai kalau: logo terpilih muncul di PDF hasil ekspor (**kode & test hijau; uji pilih foto + cek PDF di iPhone menunggu**)
+- [x] Selesai kalau: logo terpilih muncul di PDF hasil ekspor (**lulus uji fisik iPhone Expo Go 2026-12-06; `quality: 0.3` + strip whitespace base64**)
 - [x] Commit
 
 ### Hari 17 — Client detail: note & program
@@ -279,10 +279,10 @@ File: `app/app/(coach)/dashboard.tsx`, `app/app/client/[id].tsx`
 - [x] Commit
 
 ### Hari 20 — Buffer / test HP
-- [x] Selesaikan task geser (semua kode Hari 14 & 16–19 bersih: `typecheck` 0 error, Jest 8/8 suite 19/19 test hijau)
-- [ ] Test HP: alur coach lengkap (dashboard pending → review video → klien → upload logo → ekspor PDF → assign program → library builder)
-- [ ] Catat temuan
-- [ ] Commit
+- [x] Selesaikan task geser (semua kode Hari 14 & 16–19 bersih: `typecheck` 0 error, Jest 10/10 suite 33/33 test hijau)
+- [x] Test HP: alur coach lengkap (dashboard pending → review video → klien → upload logo → ekspor PDF → assign program → library builder) — **lulus uji iPhone Expo Go (2026-12-06)**
+- [x] Catat temuan (PDF iOS + input desimal `,` & `0 kg` diperbaiki dan lolos re-test)
+- [x] Commit
 
 ---
 
@@ -336,9 +336,9 @@ File: `app/src/store/__tests__/reducer.test.ts`, `app/src/__tests__/SessionGrid.
 
 ### Hari 26 — Smoke test menyeluruh web + iPhone (Expo Go)
 - [x] `npm run web` / Playwright 390×844: telusuri semua 14 alur layar Trainee + Coach (0 console error, 0 page error, semua render normal) + `npx expo export --platform ios --platform android --platform web` sukses (iOS 3.3 MB, Android 3.3 MB, Web 20 chunk)
-- [ ] Expo Go di iPhone: telusuri alur trainee + coach penuh (PDF, upload logo, rotate, background/foreground)
-- [ ] Cek: haptic, safe area, keyboard, rotate, background/foreground
-- [~] Selesai kalau: tidak ada layar blank / crash di kedua platform (**Web & production export lulus 0 error; uji fisik iPhone menunggu user**)
+- [x] Expo Go di iPhone: telusuri alur trainee + coach penuh (pending review, upload logo, ekspor PDF, assign program, library builder, input desimal `,` & `0 kg`) — **lulus 2026-12-06**
+- [x] Cek: haptic, safe area, keyboard (termasuk `decimal-pad` lokal Indonesia & `0 kg`); catatan: rotate/background-foreground belum diuji terpisah
+- [x] Selesai kalau: tidak ada layar blank / crash di kedua platform (**Web, production export, & uji fisik iPhone Expo Go lulus; Jest 10/10 suite 33/33 test hijau**)
 - [x] Commit
 
 ### Hari 27 — Buffer
@@ -369,7 +369,7 @@ File: `docs/rls.sql`, `docs/auth-plan.md`
 - [x] Commit
 
 ### Hari 30 — Buffer akhir + demo prep
-- [x] Selesaikan semua sisa kode, test, dokumentasi, dan audit keamanan (`typecheck` 0 error, Jest 28/28 hijau, export iOS/Android/Web sukses, Playwright E2E 14/14 lulus)
+- [x] Selesaikan semua sisa kode, test, dokumentasi, dan audit keamanan (`typecheck` 0 error, Jest 33/33 hijau, export iOS/Android/Web sukses, Playwright E2E 14/14 lulus, uji fisik iPhone Uji 1–5 lulus)
 - [ ] Rekam alur demo 3 menit (trainee + coach) di HP fisik
 - [x] Update status TODO sesuai kondisi akhir (`TODO-NexRep.md` lama sudah dihapus; acuan tunggal di `TODO-30-Hari-NexRep.md`)
 - [~] Selesai kalau: tidak ada `[ ]` menggantung di hari 0–29 kecuali yang sengaja ditunda / menunggu uji perangkat fisik & Supabase
@@ -407,6 +407,8 @@ Catat bug/ide yang ketemu saat kerja, jangan langsung dikerjakan.
 | 2026-11-24 | **Bio & gelar coach tidak bisa diubah**: `(coach)/profile.tsx:58,61` render `AppText` statis, tidak ada mode edit | iOS 15 Pro Max | Sedang |
 | 2026-11-24 | Loading putih sampai 100% sebelum app terbuka = **bukan bug app**, itu splash/unduh bundle JS Expo Go. App sendiri sudah menampilkan `ActivityIndicator` selama font + state hydrate (`_layout.tsx`). Normal di Expo Go, hilang saat dev client/production build | iOS 15 Pro Max | Rendah (bukan bug) |
 | 2026-11-24 | Koreksi catatan 2026-11-23: klaim "Expo Go iOS berhenti di SDK 54" **tidak terbukti** — app SDK 58 berhasil jalan di Expo Go iPhone 15 Pro Max. Cek ulang `expo.dev/go` sebelum pakai alasan itu lagi | iOS 15 Pro Max | Info |
+| 2026-12-06 | **Ekspor PDF gagal di iPhone Expo Go** (`Terjadi kendala saat membuat laporan PDF`). **Fixed**: tambah `<meta name="viewport">`, fallback retry tanpa logo / `useMarkupFormatter` / `Print.printAsync` + fallback `Share.share({ url })` di `exportPdf.ts`, strip whitespace base64 & `quality: 0.3` di `(coach)/profile.tsx`, log detail error di `client/[id].tsx`. Lulus re-test iPhone | iOS (Expo Go) | Tinggi |
+| 2026-12-06 | **Input desimal `,` (keyboard iOS lokal ID) langsung terhapus & beban `0 kg` ditolak saat centang set selesai**. **Fixed**: `sanitizeDecimalInput`/`parseDecimalInput` di `format.ts` (dipakai `session.tsx` & `(trainee)/profile.tsx`), ubah guard `!set.weight` → `set.weight === null \|\| set.weight < 0` di `session.tsx`. Lulus re-test iPhone + 5 regression test | iOS (Expo Go) | Tinggi |
 
 ---
 
